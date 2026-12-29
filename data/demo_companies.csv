@@ -1,0 +1,29 @@
+name,ticker,isin,exchange,country,sector,currency
+Sample Plum Works,SMP01,SAMPLE-C01,SAMPLE-DXB,United Arab Emirates,Factories,AED
+Sample Kettle Chemicals,SMP02,SAMPLE-C02,SAMPLE-AUH,United Arab Emirates,Chemicals,AED
+Sample Marble Chips,SMP03,SAMPLE-C03,SAMPLE-AUH,United Arab Emirates,Software & chips,AED
+Sample Nutmeg Paints,SMP04,SAMPLE-C04,SAMPLE-AUH,United Arab Emirates,Chemicals,AED
+Sample Pebble Fuels,SMP05,SAMPLE-C05,SAMPLE-AUH,United Arab Emirates,Oil & gas,AED
+Sample Domino Power,SMP06,SAMPLE-C06,SAMPLE-AUH,United Arab Emirates,Power & water,AED
+Sample Yarrow Software,SMP07,SAMPLE-C07,SAMPLE-AUH,United Arab Emirates,Software & chips,AED
+Sample Clover Software,SMP08,SAMPLE-C08,SAMPLE-DXB,United Arab Emirates,Software & chips,AED
+Sample Feather Lending,SMP09,SAMPLE-C09,SAMPLE-DXB,United Arab Emirates,Banks & lending,AED
+Sample Thimble Medicines,SMP10,SAMPLE-C10,SAMPLE-DXB,United Arab Emirates,Hospitals & medicine,AED
+Sample Teacup Stores,SMP11,SAMPLE-C11,SAMPLE-DXB,United Arab Emirates,Shops,AED
+Sample Fiddle Airways,SMP12,SAMPLE-C12,SAMPLE-DXB,United Arab Emirates,Transport,AED
+Sample Compass Tools,SMP13,SAMPLE-C13,SAMPLE-AUH,United Arab Emirates,Factories,AED
+Sample Saddle Telecom,SMP14,SAMPLE-C14,SAMPLE-DXB,United Arab Emirates,Phones & internet,AED
+Sample Juniper Clinics,SMP15,SAMPLE-C15,SAMPLE-DXB,United Arab Emirates,Hospitals & medicine,AED
+Sample Walnut Homes,SMP16,SAMPLE-C16,SAMPLE-GCC,Saudi Arabia,Homes & land,SAR
+Sample Button Chips,SMP17,SAMPLE-C17,SAMPLE-GCC,Bahrain,Software & chips,BHD
+Sample Almanac Water,SMP18,SAMPLE-C18,SAMPLE-GCC,Kuwait,Power & water,KWD
+Sample Ribbon Power,SMP19,SAMPLE-C19,SAMPLE-GCC,Bahrain,Power & water,BHD
+Sample Cobalt Estates,SMP20,SAMPLE-C20,SAMPLE-GCC,Qatar,Homes & land,QAR
+Sample Tulip Homes,SMP21,SAMPLE-C21,SAMPLE-INT,France,Homes & land,EUR
+Sample Maple Medicines,SMP22,SAMPLE-C22,SAMPLE-INT,United Kingdom,Hospitals & medicine,GBP
+Sample Acorn Fuels,SMP23,SAMPLE-C23,SAMPLE-INT,Japan,Oil & gas,JPY
+Sample Whistle Water,SMP24,SAMPLE-C24,SAMPLE-INT,France,Power & water,EUR
+Sample Candle Chips,SMP25,SAMPLE-C25,SAMPLE-INT,United Kingdom,Software & chips,GBP
+Sample Mosaic Works,SMP26,SAMPLE-C26,SAMPLE-INT,France,Factories,EUR
+Sample Origami Medicines,SMP27,SAMPLE-C27,SAMPLE-INT,Japan,Hospitals & medicine,JPY
+Sample Velvet Chemicals,SMP28,SAMPLE-C28,SAMPLE-INT,Canada,Chemicals,CAD

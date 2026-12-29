@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>GulfXray: what do you really own?</title>
+<meta name="description" content="Independent research on UAE and GCC portfolio exposure. Trace a holding from an ETF to the company underneath, on fictional data.">
+<meta name="theme-color" content="#021f28">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -8 42 42'%3E%3Crect x='-2' y='-8' width='42' height='42' rx='10' fill='%2304303c'/%3E%3Ccircle cx='13' cy='13' r='11.5' fill='none' stroke='%235fcbf0' stroke-width='2'/%3E%3Ccircle cx='25' cy='13' r='11.5' fill='none' stroke='%23f58fb8' stroke-width='2'/%3E%3Ccircle cx='19' cy='13' r='4.6' fill='%23fdf7ef'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="notice"><p class="wrap"><strong>Synthetic data.</strong> Every company, fund, code and weight on this site is fictional. This is research, not investment advice.</p></div>
+<nav class="wrap nav glass" aria-label="Main">
+  <a class="brand" href="index.html" aria-current="page"><svg viewBox="0 0 38 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#5fcbf0" stroke-width="2"/><circle cx="25" cy="13" r="11.5" fill="none" stroke="#f58fb8" stroke-width="2"/><circle cx="19" cy="13" r="4.6" fill="#fdf7ef"/></svg>GulfXray</a>
+  <ul>
+    <li><a href="demo.html">Demo</a></li>
+    <li><a href="methodology.html">Methodology</a></li>
+    <li><a href="https://github.com/jashsodha18-collab/GulfXray">Code</a></li>
+  </ul>
+</nav>
+<main id="main" tabindex="-1">
+<section class="water hero" id="hero">
+  <canvas class="field" id="hero-field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <h1>What do you really own?</h1>
+      <p class="lede">Two ETFs can look like two separate choices and still hold the same company. GulfXray is independent research into what UAE and GCC portfolios contain once every fund is opened.</p>
+      <div class="actions"><a class="button solid" href="#trace">Trace a holding</a><a class="button glass" href="methodology.html">Read the methodology</a></div>
+    </div>
+    <figure class="optics" id="optics">
+      <div class="lens source-a"></div>
+      <div class="lens source-b"></div>
+      <div class="stem"></div>
+      <div class="pearl"></div>
+      <p class="tag source-a"><b class="num">15.4%</b>of Sample Comet UAE ETF</p>
+      <p class="tag source-b"><b class="num">12.4%</b>of Sample Lemon UAE ETF</p>
+      <figcaption class="tag shared glass"><strong>Sample Thimble Medicines</strong><br>Two fictional ETFs, one shared company</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="water trace" id="trace">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Follow a holding out of the fund</h2>
+      <p class="soft lede">Open an ETF, then choose a company inside it. The bands show every route from this fictional portfolio to that company.</p>
+    </div>
+    <div class="stage" id="stage">
+      <svg class="threads" id="threads" aria-hidden="true"></svg>
+      <div class="sources" id="sources" role="group" aria-label="What the portfolio holds"></div>
+      <div class="holdings">
+        <h3 id="inside">Inside Sample Comet UAE ETF</h3>
+        <p class="soft" id="inside-note"></p>
+        <ul id="holdings" aria-labelledby="inside"></ul>
+      </div>
+      <div class="reading" id="reading">
+        <h3>Sample Thimble Medicines</h3>
+        <p>25.00% held directly and 7.72% through funds: 32.72% in total.</p>
+      </div>
+    </div>
+    <p class="unseen" id="trace-status" role="status"></p>
+    <noscript><p class="lede">Tracing other companies needs JavaScript. The example above comes from the same calculation.</p></noscript>
+    <div class="actions"><a class="button glass" href="demo.html">Explore three full portfolios</a></div>
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>Four questions to ask of any portfolio</h2>
+  <ul class="index">
+    <li><h3 class="display"><a href="demo.html#exposure">How much rests on one company?</a></h3><p>Shares held directly, plus the part of every fund invested in the same place.</p><p class="figure"><b class="num">32.72%</b>in the largest company</p></li>
+    <li><h3 class="display"><a href="demo.html#concentration">How concentrated is it?</a></h3><p>A long list of holdings can still lean on a few companies, industries or markets.</p><p class="figure"><b class="num">77.8%</b>in five companies</p></li>
+    <li><h3 class="display"><a href="demo.html#overlap-section">Do the funds repeat each other?</a></h3><p>Different names on the label say little about how much two funds have in common.</p><p class="figure"><b class="num">58.2%</b>shared by two funds</p></li>
+    <li><h3 class="display"><a href="methodology.html#undisclosed">What can’t be seen?</a></h3><p>Some funds publish only part of what they hold, which limits what anyone can say.</p><p class="figure"><b class="num">76.0%</b>known, at the lowest</p></li>
+  </ul>
+  <p class="soft section-note">Figures come from the fictional sample portfolios in the demo.</p>
+</section>
+
+<section class="wrap section halves">
+  <div>
+    <h2>The unknown stays on the page</h2>
+    <p class="lede">When a fund publishes only its ten largest holdings, the rest is a gap. GulfXray shows the gap. It never stretches the visible part to fill it, and it gives a range wherever the answer is uncertain.</p>
+  </div>
+  <div class="known">
+    <h3>How much of each sample portfolio is known</h3>
+    <ul class="bars">
+<li><div class="row"><span>UAE funds and shares</span><span class="num">100.0% known</span></div><svg class="bar" aria-hidden="true"><rect class="seen" width="100.00%" height="100%"/></svg></li>
+<li><div class="row"><span>GCC blend</span><span class="num">76.0% known</span></div><svg class="bar" aria-hidden="true"><rect class="seen" width="76.00%" height="100%"/><rect class="veil" x="76.00%" width="24.00%" height="100%"/><line class="hatch" x1="79%" x2="77.4%" y1="0" y2="100%"/><line class="hatch" x1="81%" x2="79.4%" y1="0" y2="100%"/><line class="hatch" x1="83%" x2="81.4%" y1="0" y2="100%"/><line class="hatch" x1="85%" x2="83.4%" y1="0" y2="100%"/><line class="hatch" x1="87%" x2="85.4%" y1="0" y2="100%"/><line class="hatch" x1="89%" x2="87.4%" y1="0" y2="100%"/><line class="hatch" x1="91%" x2="89.4%" y1="0" y2="100%"/><line class="hatch" x1="93%" x2="91.4%" y1="0" y2="100%"/><line class="hatch" x1="95%" x2="93.4%" y1="0" y2="100%"/><line class="hatch" x1="97%" x2="95.4%" y1="0" y2="100%"/><line class="hatch" x1="99%" x2="97.4%" y1="0" y2="100%"/></svg></li>
+<li><div class="row"><span>Global core with a UAE tilt</span><span class="num">81.5% known</span></div><svg class="bar" aria-hidden="true"><rect class="seen" width="81.50%" height="100%"/><rect class="veil" x="81.50%" width="18.50%" height="100%"/><line class="hatch" x1="84%" x2="82.4%" y1="0" y2="100%"/><line class="hatch" x1="86%" x2="84.4%" y1="0" y2="100%"/><line class="hatch" x1="88%" x2="86.4%" y1="0" y2="100%"/><line class="hatch" x1="90%" x2="88.4%" y1="0" y2="100%"/><line class="hatch" x1="92%" x2="90.4%" y1="0" y2="100%"/><line class="hatch" x1="94%" x2="92.4%" y1="0" y2="100%"/><line class="hatch" x1="96%" x2="94.4%" y1="0" y2="100%"/><line class="hatch" x1="98%" x2="96.4%" y1="0" y2="100%"/></svg></li>
+    </ul>
+    <p class="soft">Hatching marks holdings the fictional funds do not publish.</p>
+  </div>
+</section>
+
+<section class="water closing">
+  <canvas class="field" id="closing-field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h2>The method comes before the findings</h2>
+    <p class="lede">This first edition sets out how the research works and lets you test it. It reports no findings about any real fund or company.</p>
+    <div class="actions"><a class="button solid" href="methodology.html">Read the methodology</a><a class="button glass" href="demo.html">Explore the demo</a></div>
+  </div>
+</section>
+<script type="module" src="js/home.js"></script>
+</main>
+<footer class="foot"><div class="wrap">
+  <div>
+    <p><strong>GulfXray</strong> is independent research on UAE and GCC portfolio exposure. It is free to read, needs no account and collects nothing about you.</p>
+    <p>All data shown is synthetic. Nothing here is investment advice or a recommendation to buy or sell.</p>
+  </div>
+  <ul>
+    <li><a href="demo.html">Explore the demo</a></li>
+    <li><a href="methodology.html">Read the methodology</a></li>
+    <li><a href="https://github.com/jashsodha18-collab/GulfXray">View the code on GitHub</a></li>
+  </ul>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,7 @@
+security_name,ticker,isin,exchange,allocation_pct,sector,asset_class,currency,country
+Sample Maple Medicines,SMP22,SAMPLE-C22,SAMPLE-INT,25,Hospitals & medicine,Equity,GBP,United Kingdom
+Sample Nutmeg Paints,SMP04,SAMPLE-C04,SAMPLE-AUH,20,Chemicals,Equity,AED,United Arab Emirates
+Sample Teacup Stores,SMP11,SAMPLE-C11,SAMPLE-DXB,20,Shops,Equity,AED,United Arab Emirates
+Sample Whistle Water,SMP24,SAMPLE-C24,SAMPLE-INT,20,Power & water,Equity,EUR,France
+Sample Velvet Chemicals,SMP28,SAMPLE-C28,SAMPLE-INT,10,Chemicals,Equity,CAD,Canada
+Sample Cobalt Estates,SMP20,SAMPLE-C20,SAMPLE-GCC,5,Homes & land,Equity,QAR,Qatar

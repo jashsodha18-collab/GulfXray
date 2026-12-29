@@ -1,0 +1,14 @@
+portfolio,instrument_id,allocation_pct
+UAE funds and shares,SAMPLE-C10,25
+UAE funds and shares,SAMPLE-C03,20
+UAE funds and shares,SAMPLE-F01,30
+UAE funds and shares,SAMPLE-F02,25
+GCC blend,SAMPLE-C12,25
+GCC blend,SAMPLE-C10,15
+GCC blend,SAMPLE-C07,10
+GCC blend,SAMPLE-F03,40
+GCC blend,SAMPLE-F02,10
+Global core with a UAE tilt,SAMPLE-C09,25
+Global core with a UAE tilt,SAMPLE-C13,15
+Global core with a UAE tilt,SAMPLE-F04,50
+Global core with a UAE tilt,SAMPLE-F01,10

@@ -1,0 +1,114 @@
+Methodology and limitations | GulfXray
+How GulfXray calculates look-through exposure, concentration and overlap, what is synthetic, and what the method cannot tell you.
+<section class="water head">
+  <canvas class="field" id="head-field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1>Methodology and limitations</h1>
+    <p class="lede soft">Every calculation on this site, the data behind it, and what it can’t tell you.</p>
+  </div>
+</section>
+<div class="wrap doc">
+<nav aria-label="On this page"><details class="contents" id="contents" open><summary>On this page</summary><ul>
+  <li><a href="#synthetic">What is synthetic</a></li>
+  <li><a href="#exposure">Exposure</a></li>
+  <li><a href="#undisclosed">Undisclosed holdings</a></li>
+  <li><a href="#matching">Matching companies</a></li>
+  <li><a href="#concentration">Concentration</a></li>
+  <li><a href="#overlap">Overlap</a></li>
+  <li><a href="#what-if">What-if figures</a></li>
+  <li><a href="#sources">Data sources</a></li>
+  <li><a href="#limitations">Limitations</a></li>
+  <li><a href="#checks">How it is checked</a></li>
+</ul></details></nav>
+<div>
+<section id="synthetic">
+  <h2>What is synthetic</h2>
+  <p>All of the data. The companies, funds, codes, weights, dates and portfolios on this site are fictional. A <a href="https://github.com/jashsodha18-collab/GulfXray/blob/main/scripts/build_demo_data.py">short script</a> draws them at random from a fixed seed. It reads no files, so no real holdings go into it, and running it again gives the same data.</p>
+  <ul>
+    <li>Every invented company and fund has a name that starts with “Sample”.</li>
+    <li>Codes look like <code>SAMPLE-C01</code>. They are not ISINs and can’t be used to look anything up.</li>
+    <li>Industry labels are plain descriptions, not an official classification.</li>
+    <li>Market labels such as “Dubai market (sample)” show how the method treats location. No invented company is listed anywhere.</li>
+  </ul>
+  <p>No result on this site describes a real investment.</p>
+</section>
+<section id="exposure">
+  <h2>Exposure</h2>
+  <p>Exposure to a company is what you hold directly, plus your share of what each fund holds.</p>
+  <p class="formula">exposure = direct holding + Σ (fund allocation × weight in fund)</p>
+  <p>In the first sample portfolio, {{company}} is held directly and by both funds:</p>
+  <div class="worked"><dl class="routes">
+    <div class="source-direct"><i class="dot" aria-hidden="true"></i><dt>Held directly</dt><dd class="num">{{direct}}</dd></div>
+    <div class="source-a"><i class="dot" aria-hidden="true"></i><dt>{{fund_a}}<small>{{alloc_a}} of portfolio × {{weight_a}} of fund</small></dt><dd class="num">{{part_a}}</dd></div>
+    <div class="source-b"><i class="dot" aria-hidden="true"></i><dt>{{fund_b}}<small>{{alloc_b}} of portfolio × {{weight_b}} of fund</small></dt><dd class="num">{{part_b}}</dd></div>
+    <div class="total"><dt>Real exposure</dt><dd class="num">{{total}}</dd></div>
+  </dl></div>
+  <p>The method looks one level deep. A fund held inside another fund counts as a single holding.</p>
+</section>
+<section id="undisclosed">
+  <h2>Undisclosed holdings</h2>
+  <p>Each fund is split into companies, cash, derivatives, other assets and undisclosed weight. Together they always make 100%.</p>
+  <p>If a fund publishes 60% of its holdings, the other 40% is shown as undisclosed. The published part is never scaled up to fill the gap, because that would assume the hidden holdings look like the visible ones.</p>
+  <div class="worked" role="img" aria-label="A bar split into 60% published and 40% undisclosed">
+    {{bar_60}}
+    <div class="row"><span>60% published</span><span>40% undisclosed</span></div>
+  </div>
+  <p>A list of ten largest holdings is always treated as incomplete, whatever it adds up to.</p>
+</section>
+<section id="matching">
+  <h2>Matching companies</h2>
+  <p>Two holdings are only combined when they are clearly the same security. These rules apply in order:</p>
+  <ol>
+    <li>The same identifier.</li>
+    <li>The same ticker and exchange, if the identifier is missing.</li>
+    <li>The same name, if only one security has that name.</li>
+  </ol>
+  <p>Similar names are never matched by guesswork, and different identifiers are never merged. An uncertain match stays separate, so exposure can be understated but not wrongly combined.</p>
+</section>
+<section id="concentration">
+  <h2>Concentration</h2>
+  <h3>Largest holdings</h3>
+  <p>The combined share of the five or ten largest known companies.</p>
+  <h3>HHI</h3>
+  <p>The Herfindahl–Hirschman Index adds up the square of each company’s share. Two equal holdings score 0.50. A hundred equal holdings score 0.01.</p>
+  <h3>Effective number of holdings</h3>
+  <p>One divided by the HHI: how many equal-sized holdings would be just as concentrated.</p>
+  <p>If part of a portfolio is undisclosed, both figures become a range. One end assumes the hidden part is spread very thinly. The other assumes all of it is in the largest known company.</p>
+</section>
+<section id="overlap">
+  <h2>Overlap</h2>
+  <p class="formula">overlap = Σ smaller of (weight in A, weight in B)</p>
+  <p>This is added up over every company both funds hold. Cash and derivatives don’t count. If either fund is incomplete, the result is called observed overlap, because hidden holdings could only raise it.</p>
+</section>
+<section id="what-if">
+  <h2>What-if figures</h2>
+  <p>Changing one position scales the others in proportion so the total stays at 100%. The same formulas then run again. The result describes a different portfolio. It is not a suggestion, and it ignores prices, costs and tax.</p>
+</section>
+<section id="sources">
+  <h2>Data sources</h2>
+  <p>This site uses no real market data. A study of real funds would need holdings from official sources, such as:</p>
+  <ul>
+    <li>the fund provider’s own holdings disclosure or factsheet</li>
+    <li>filings and announcements on the exchange where a fund or company is listed</li>
+    <li>company investor relations documents.</li>
+  </ul>
+  <p>Being public doesn’t make data free to republish. Real holdings, identifiers and classifications will only appear here once the right to publish them is confirmed.</p>
+</section>
+<section id="limitations">
+  <h2>Limitations</h2>
+  <ul>
+    <li><strong>It is a demonstration.</strong> The results say nothing about real UAE or GCC funds.</li>
+    <li><strong>Holdings are a snapshot.</strong> Funds publish on different dates, and holdings change in between.</li>
+    <li><strong>Related companies are separate.</strong> A parent and its listed subsidiary are not combined.</li>
+    <li><strong>Derivatives use their stated weight.</strong> Their economic effect can be much larger.</li>
+    <li><strong>Exposure is not risk.</strong> There are no prices, returns, volatility, currency effects, fees or tax.</li>
+    <li><strong>It is not advice.</strong> Nothing here considers your circumstances or recommends an investment.</li>
+  </ul>
+</section>
+<section id="checks">
+  <h2>How it is checked</h2>
+  <p>The method is written in Python and has automated tests. The demo repeats the arithmetic in your browser, and a test confirms that both give the same numbers. The code is <a href="https://github.com/jashsodha18-collab/GulfXray">public on GitHub</a>.</p>
+</section>
+</div>
+</div>
+<script type="module" src="js/page.js"></script>

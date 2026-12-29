@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Demo: open up a sample portfolio | GulfXray</title>
+<meta name="description" content="Explore three fictional UAE and GCC portfolios: underlying exposure, concentration, fund overlap and what-if allocations.">
+<meta name="theme-color" content="#021f28">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -8 42 42'%3E%3Crect x='-2' y='-8' width='42' height='42' rx='10' fill='%2304303c'/%3E%3Ccircle cx='13' cy='13' r='11.5' fill='none' stroke='%235fcbf0' stroke-width='2'/%3E%3Ccircle cx='25' cy='13' r='11.5' fill='none' stroke='%23f58fb8' stroke-width='2'/%3E%3Ccircle cx='19' cy='13' r='4.6' fill='%23fdf7ef'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="has-dock">
+<a class="skip" href="#main">Skip to content</a>
+<div class="notice"><p class="wrap"><strong>Synthetic data.</strong> Every company, fund, code and weight on this site is fictional. This is research, not investment advice.</p></div>
+<nav class="wrap nav glass" aria-label="Main">
+  <a class="brand" href="index.html"><svg viewBox="0 0 38 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#5fcbf0" stroke-width="2"/><circle cx="25" cy="13" r="11.5" fill="none" stroke="#f58fb8" stroke-width="2"/><circle cx="19" cy="13" r="4.6" fill="#fdf7ef"/></svg>GulfXray</a>
+  <ul>
+    <li><a href="demo.html" aria-current=page>Demo</a></li>
+    <li><a href="methodology.html">Methodology</a></li>
+    <li><a href="https://github.com/jashsodha18-collab/GulfXray">Code</a></li>
+  </ul>
+</nav>
+<main id="main" tabindex="-1">
+<div class="dock glass"><fieldset><legend class="unseen">Sample portfolio</legend><div class="options" id="choices"></div></fieldset></div>
+<section class="water head demo-head">
+  <canvas class="field" id="head-field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <h1>Open up a sample portfolio</h1>
+      <p class="lede soft">Three fictional portfolios, with every fund opened. Switch between them at any time from the bar below.</p>
+      <noscript><p class="lede">This demo runs in your browser and needs JavaScript.</p></noscript>
+    </div>
+    <div class="callout glass">
+      <h2>Tracing <span id="callout-name"></span></h2>
+      <dl>
+        <div><dt>held directly</dt><dd class="num" id="callout-direct"></dd></div>
+        <div><dt>through funds</dt><dd class="num" id="callout-indirect"></dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" aria-label="What the portfolio contains">
+  <div class="film">
+    <p id="intro"></p>
+    <div class="heads" id="heads"></div>
+    <div class="plate" id="plate"></div>
+    <ol class="key" id="key"></ol>
+    <ul class="legend">
+      <li>Width is the size of a position, height is weight inside it, so area is exposure.</li>
+      <li><i class="l-minor"></i>Cash and other assets</li>
+      <li id="legend-lead"><i class="l-lead"></i>Not disclosed</li>
+    </ul>
+  </div>
+</section>
+
+<section class="wrap section split" id="exposure">
+  <div>
+    <h2>Largest underlying exposures</h2>
+    <p class="soft" id="ranking-note"></p>
+    <ul class="legend" id="swatches"></ul>
+    <ol class="bars" id="ranking"></ol>
+  </div>
+  <div class="reading" id="reading"></div>
+</section>
+<p class="unseen" id="trace-status" role="status"></p>
+
+<section class="wrap section split" id="concentration">
+  <div>
+    <h2>How concentrated is it?</h2>
+    <div class="tabs" id="fields" role="group" aria-label="Break down by">
+      <button type="button" data-field="group">Industry</button>
+      <button type="button" data-field="market">Market</button>
+      <button type="button" data-field="country">Country</button>
+    </div>
+    <ul class="bars" id="groups"></ul>
+  </div>
+  <div>
+    <dl class="facts" id="facts"></dl>
+    <p class="soft" id="facts-note"></p>
+  </div>
+</section>
+
+<section class="wrap section" id="overlap-section">
+  <h2>How much do two funds share?</h2>
+  <p>For each company both funds hold, count the smaller of the two weights, then add them up.</p>
+  <div class="controls">
+    <label>First fund<select id="fund-a"></select></label>
+    <label>Second fund<select id="fund-b"></select></label>
+  </div>
+  <div id="overlap" aria-live="polite"></div>
+</section>
+
+<section class="water what-if">
+  <canvas class="field" id="what-if-field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h2>What if one position were a different size?</h2>
+    <p class="soft">The other positions keep their proportions to each other. This shows what would change. It does not suggest what to do.</p>
+    <div class="controls panel glass">
+      <label>Position<select id="position"></select></label>
+      <label><span>Share of portfolio: <output id="weight-value" for="weight"></output></span>
+        <input id="weight" type="range" min="0" max="90"></label>
+      <button class="button" type="button" id="reset">Reset</button>
+    </div>
+    <div class="solid-table">
+      <table class="data">
+        <caption class="unseen">What-if results</caption>
+        <thead><tr><th scope="col">Share of portfolio</th><th scope="col">Now</th><th scope="col">What if</th><th scope="col">Change (points)</th></tr></thead>
+        <tbody id="what-if"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<script type="module" src="js/demo.js"></script>
+</main>
+<footer class="foot"><div class="wrap">
+  <div>
+    <p><strong>GulfXray</strong> is independent research on UAE and GCC portfolio exposure. It is free to read, needs no account and collects nothing about you.</p>
+    <p>All data shown is synthetic. Nothing here is investment advice or a recommendation to buy or sell.</p>
+  </div>
+  <ul>
+    <li><a href="demo.html">Explore the demo</a></li>
+    <li><a href="methodology.html">Read the methodology</a></li>
+    <li><a href="https://github.com/jashsodha18-collab/GulfXray">View the code on GitHub</a></li>
+  </ul>
+</div></footer>
+</body>
+</html>

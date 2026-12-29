@@ -1,0 +1,3 @@
+security_name,ticker,isin,exchange,allocation_pct,sector,asset_class,currency,market_value
+Example Company A,EXA,SAMPLE-C98,SAMPLE-DXB,60,Banks & lending,Equity,AED,
+Example Company B,EXB,SAMPLE-C99,SAMPLE-AUH,40,Oil & gas,Equity,AED,

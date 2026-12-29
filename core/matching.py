@@ -1,0 +1,247 @@
+"""Deterministic security matching.
+
+Priority: (1) exact ISIN, (2) exact ticker and exchange when an ISIN is
+missing, (3) exact normalised name when unambiguous. There is no fuzzy
+matching, and two different ISINs are never merged. Anything uncertain stays
+separate and is reported, so exposure can be under-merged but not over-merged.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from core.models import TEXT_COLUMNS, Bucket, Issue, Library
+from core.normalisation import is_sample_id, is_valid_isin, normalise_name
+from core.validation import info, warning
+
+ATTRIBUTES = ["security_name", "isin", "ticker", "exchange", "country", "sector", "asset_class"]
+
+
+@dataclass(frozen=True)
+class ManualMapping:
+    """A user decision that one unresolved identity is a given ISIN."""
+
+    source_key: str
+    target_isin: str
+    reason: str
+    created_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+
+@dataclass
+class SecurityMaster:
+    """Every position line with a resolved `key`, plus one attribute row per key."""
+
+    lines: pd.DataFrame
+    securities: pd.DataFrame
+    issues: list[Issue]
+
+    def lines_for(self, instrument_id: str) -> pd.DataFrame:
+        return self.lines[self.lines["instrument"] == instrument_id]
+
+
+def check_mapping(mapping: ManualMapping) -> str | None:
+    """Return why a mapping is not allowed, or None when it is acceptable."""
+    if not is_valid_isin(mapping.target_isin):
+        return "The target must be a valid ISIN"
+    if mapping.source_key.startswith(("ISIN:", "SAMPLE:")):
+        return "Securities with a valid ISIN cannot be merged into another ISIN"
+    if not mapping.reason.strip():
+        return "A reason is required for the audit trail"
+    return None
+
+
+def _collect(library: Library) -> pd.DataFrame:
+    """One row per direct security and per fund holding, for the whole library."""
+    direct = [
+        {
+            "instrument": s.id, "is_direct": True, "synthetic": s.synthetic, "weight": 1.0,
+            "security_name": s.name, "isin": s.isin, "ticker": s.ticker,
+            "exchange": s.exchange, "country": s.country, "sector": s.sector,
+            "asset_class": s.asset_class, "currency": s.currency, "bucket": s.bucket,
+        }
+        for s in library.securities.values()
+    ]
+    columns = ["instrument", "is_direct", "synthetic", "weight", *TEXT_COLUMNS, "bucket"]
+    frames = [pd.DataFrame(direct, columns=columns)]
+    for fund in library.funds.values():
+        if fund.has_holdings:
+            frames.append(fund.holdings.assign(
+                instrument=fund.id, is_direct=False, synthetic=fund.synthetic)[columns])
+    return pd.concat([f for f in frames if not f.empty] or frames[:1], ignore_index=True)
+
+
+def build_master(library: Library, mappings: list[ManualMapping] | None = None) -> SecurityMaster:
+    """Resolve identities across the entire library.
+
+    Matching covers everything loaded, not only what is allocated, so a
+    security keeps the same key when a scenario changes the allocations.
+    """
+    lines = _collect(library)
+    issues: list[Issue] = []
+    lines["name_key"] = lines["security_name"].map(normalise_name)
+    lines["key"], lines["method"] = "", ""
+
+    is_security = lines["bucket"] == Bucket.SECURITY
+    for i in lines.index[~is_security]:
+        bucket = Bucket(lines.at[i, "bucket"]).value  # pandas may store plain text
+        lines.at[i, "key"] = f"{bucket.upper()}:{lines.at[i, 'name_key']}"
+        lines.at[i, "method"] = "Not a security"
+
+    by_ticker: dict[tuple[str, str], set[str]] = {}
+    by_name: dict[str, set[str]] = {}
+    key_tickers: dict[str, set[tuple[str, str]]] = {}
+
+    def register(i: int, key: str, method: str) -> None:
+        row = lines.loc[i]
+        lines.at[i, "key"], lines.at[i, "method"] = key, method
+        if row["ticker"] and row["exchange"]:
+            by_ticker.setdefault((row["ticker"], row["exchange"]), set()).add(key)
+            key_tickers.setdefault(key, set()).add((row["ticker"], row["exchange"]))
+        if row["name_key"]:
+            by_name.setdefault(row["name_key"], set()).add(key)
+
+    # Pass 1: exact ISIN. A failed check digit is kept apart, never merged.
+    has_isin = is_security & (lines["isin"] != "")
+    for i in lines.index[has_isin]:
+        isin = lines.at[i, "isin"]
+        if is_valid_isin(isin):
+            register(i, f"ISIN:{isin}", "ISIN")
+        elif is_sample_id(isin) and lines.at[i, "synthetic"]:
+            register(i, f"SAMPLE:{isin}", "Sample code")
+    issues += _ticker_conflicts(by_ticker, key_tickers)
+    for i in lines.index[has_isin & (lines["key"] == "")]:
+        lines.at[i, "key"] = f"UNVERIFIED:{lines.at[i, 'isin']}"
+        lines.at[i, "method"] = "Unverified ISIN"
+
+    # Pass 2: exact ticker and exchange. Rows still open afterwards go to names.
+    open_rows = is_security & (lines["isin"] == "")
+    matched, unmatched = [], []
+    for i in lines.index[open_rows]:
+        row = lines.loc[i]
+        pair = (row["ticker"], row["exchange"])
+        found = by_ticker.get(pair, set()) if all(pair) else set()
+        if len(found) == 1:
+            matched.append((i, next(iter(found))))
+        elif len(found) > 1:
+            _ambiguous(lines, i, issues, f"ticker {pair[0]} on {pair[1]}", len(found))
+        else:
+            unmatched.append(i)
+    for i, key in matched:
+        lines.at[i, "key"], lines.at[i, "method"] = key, "Ticker + exchange"
+
+    # Pass 3: exact normalised name. Rows that carry a ticker go first so that
+    # name-only rows can match them regardless of file order.
+    complete = [i for i in unmatched if lines.at[i, "ticker"] and lines.at[i, "exchange"]]
+    partial = [i for i in unmatched if i not in set(complete)]
+    isin_names = {name: set(keys) for name, keys in by_name.items()}
+    for i in complete:
+        row = lines.loc[i]
+        pair = (row["ticker"], row["exchange"])
+        found = isin_names.get(row["name_key"], set())
+        if len(found) > 1:
+            _ambiguous(lines, i, issues, "its name", len(found))
+            continue
+        if found:
+            key = next(iter(found))
+            if key_tickers.get(key):
+                issues.append(warning(
+                    "conflicting_ticker", f"{row['security_name']} has the same name as another "
+                    f"security but is identified as {pair[0]} on {pair[1]}; kept separate",
+                    row["security_name"]))
+            else:
+                lines.at[i, "key"], lines.at[i, "method"] = key, "Name"
+                continue
+        register(i, f"TICKER:{pair[0]}|{pair[1]}", "Ticker + exchange")
+    for i in partial:
+        row = lines.loc[i]
+        found = by_name.get(row["name_key"], set())
+        if len(found) > 1:
+            _ambiguous(lines, i, issues, "its name", len(found))
+            continue
+        key = next(iter(found)) if found else f"NAME:{row['name_key']}"
+        known = key_tickers.get(key, set())
+        clash = known and not any(
+            row["ticker"] in ("", t) and row["exchange"] in ("", x) for t, x in known)
+        if clash:
+            issues.append(warning(
+                "conflicting_ticker", f"{row['security_name']} shares a name with another "
+                "security but its ticker or exchange differs; kept separate",
+                row["security_name"]))
+            key = f"NAME:{row['name_key']}|{row['ticker']}|{row['exchange']}"
+        lines.at[i, "key"] = key
+        lines.at[i, "method"] = "Name" if found and not clash else "Unmatched name"
+
+    _apply_mappings(lines, mappings or [], issues)
+    securities, attribute_issues = _attributes(lines)
+    return SecurityMaster(lines, securities, issues + attribute_issues)
+
+
+def _ambiguous(lines: pd.DataFrame, i: int, issues: list[Issue], basis: str, count: int) -> None:
+    row = lines.loc[i]
+    identity = "|".join([row["name_key"], row["ticker"], row["exchange"]])
+    lines.at[i, "key"] = f"AMBIGUOUS:{identity}"
+    lines.at[i, "method"] = "Ambiguous"
+    issues.append(warning(
+        "ambiguous_match", f"{row['security_name']} could be any of {count} securities by "
+        f"{basis}; kept separate until mapped manually", row["security_name"]))
+
+
+def _ticker_conflicts(
+    by_ticker: dict[tuple[str, str], set[str]], key_tickers: dict[str, set[tuple[str, str]]]
+) -> list[Issue]:
+    issues = []
+    for (ticker, exchange), keys in by_ticker.items():
+        if len(keys) > 1:
+            issues.append(warning(
+                "ticker_multiple_isins", f"{ticker} on {exchange} is used with "
+                f"{len(keys)} different ISINs; they are kept separate", ticker))
+    for key, pairs in key_tickers.items():
+        for exchange in {x for _, x in pairs}:
+            tickers = sorted(t for t, x in pairs if x == exchange)
+            if len(tickers) > 1:
+                issues.append(warning(
+                    "conflicting_ticker", f"{key.partition(':')[2]} has tickers {', '.join(tickers)} on "
+                    f"{exchange}; merged because the identifier is identical", key))
+    return issues
+
+
+def _apply_mappings(
+    lines: pd.DataFrame, mappings: list[ManualMapping], issues: list[Issue]
+) -> None:
+    for mapping in mappings:
+        problem = check_mapping(mapping)
+        if problem:
+            issues.append(warning("mapping_rejected", problem, mapping.source_key))
+            continue
+        rows = lines["key"] == mapping.source_key
+        if not rows.any():
+            issues.append(info(
+                "mapping_unused", "This mapping matches nothing loaded", mapping.source_key))
+            continue
+        lines.loc[rows, "key"] = f"ISIN:{mapping.target_isin}"
+        lines.loc[rows, "method"] = "Manual mapping"
+
+
+def _attributes(lines: pd.DataFrame) -> tuple[pd.DataFrame, list[Issue]]:
+    """First stated value per attribute wins; disagreements are reported."""
+    issues, rows = [], []
+    for key, group in lines.groupby("key", sort=False):
+        row = {"key": key, "bucket": group["bucket"].iloc[0]}
+        ordered = group.sort_values(
+            "method", key=lambda m: ~m.isin(["ISIN", "Sample code"]), kind="stable") if len(group) > 1 else group
+        for attribute in ATTRIBUTES:
+            values = [v for v in ordered[attribute] if v]
+            row[attribute] = values[0] if values else ""
+            if attribute in ("sector", "country", "exchange") and len(set(values)) > 1:
+                issues.append(info(
+                    f"conflicting_{attribute}", f"{row['security_name']}: files disagree on "
+                    f"{attribute} ({', '.join(sorted(set(values)))}); using '{values[0]}'",
+                    row["security_name"]))
+        if key.startswith("ISIN:"):
+            row["isin"] = key[5:]
+        rows.append(row)
+    return pd.DataFrame(rows, columns=["key", "bucket", *ATTRIBUTES]).set_index("key"), issues

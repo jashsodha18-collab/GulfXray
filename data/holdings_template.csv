@@ -1,0 +1,4 @@
+fund_name,ticker,fund_isin,holdings_as_of_date,security_name,security_isin,weight_pct,security_ticker,exchange,country,sector,asset_class,currency,market_value,quantity
+Example Fund (replace),EXMP,SAMPLE-F99,2026-11-30,Example Company A,SAMPLE-C98,60,EXA,SAMPLE-DXB,United Arab Emirates,Banks & lending,Equity,AED,,
+Example Fund (replace),EXMP,SAMPLE-F99,2026-11-30,Example Company B,SAMPLE-C99,39,EXB,SAMPLE-AUH,United Arab Emirates,Oil & gas,Equity,AED,,
+Example Fund (replace),EXMP,SAMPLE-F99,2026-11-30,AED CASH,,1,,,,,Cash,AED,,

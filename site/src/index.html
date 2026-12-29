@@ -1,0 +1,81 @@
+GulfXray: what do you really own?
+Independent research on UAE and GCC portfolio exposure. Trace a holding from an ETF to the company underneath, on fictional data.
+<section class="water hero" id="hero">
+  <canvas class="field" id="hero-field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <h1>What do you really own?</h1>
+      <p class="lede">Two ETFs can look like two separate choices and still hold the same company. GulfXray is independent research into what UAE and GCC portfolios contain once every fund is opened.</p>
+      <div class="actions"><a class="button solid" href="#trace">Trace a holding</a><a class="button glass" href="methodology.html">Read the methodology</a></div>
+    </div>
+    <figure class="optics" id="optics">
+      <div class="lens source-a"></div>
+      <div class="lens source-b"></div>
+      <div class="stem"></div>
+      <div class="pearl"></div>
+      <p class="tag source-a"><b class="num">{{weight_a}}</b>of {{fund_a}}</p>
+      <p class="tag source-b"><b class="num">{{weight_b}}</b>of {{fund_b}}</p>
+      <figcaption class="tag shared glass"><strong>{{company}}</strong><br>Two fictional ETFs, one shared company</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="water trace" id="trace">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Follow a holding out of the fund</h2>
+      <p class="soft lede">Open an ETF, then choose a company inside it. The bands show every route from this fictional portfolio to that company.</p>
+    </div>
+    <div class="stage" id="stage">
+      <svg class="threads" id="threads" aria-hidden="true"></svg>
+      <div class="sources" id="sources" role="group" aria-label="What the portfolio holds"></div>
+      <div class="holdings">
+        <h3 id="inside">Inside {{fund_a}}</h3>
+        <p class="soft" id="inside-note"></p>
+        <ul id="holdings" aria-labelledby="inside"></ul>
+      </div>
+      <div class="reading" id="reading">
+        <h3>{{company}}</h3>
+        <p>{{direct}} held directly and {{indirect}} through funds: {{total}} in total.</p>
+      </div>
+    </div>
+    <p class="unseen" id="trace-status" role="status"></p>
+    <noscript><p class="lede">Tracing other companies needs JavaScript. The example above comes from the same calculation.</p></noscript>
+    <div class="actions"><a class="button glass" href="demo.html">Explore three full portfolios</a></div>
+  </div>
+</section>
+
+<section class="wrap section">
+  <h2>Four questions to ask of any portfolio</h2>
+  <ul class="index">
+    <li><h3 class="display"><a href="demo.html#exposure">How much rests on one company?</a></h3><p>Shares held directly, plus the part of every fund invested in the same place.</p><p class="figure"><b class="num">{{total}}</b>in the largest company</p></li>
+    <li><h3 class="display"><a href="demo.html#concentration">How concentrated is it?</a></h3><p>A long list of holdings can still lean on a few companies, industries or markets.</p><p class="figure"><b class="num">{{top5}}</b>in five companies</p></li>
+    <li><h3 class="display"><a href="demo.html#overlap-section">Do the funds repeat each other?</a></h3><p>Different names on the label say little about how much two funds have in common.</p><p class="figure"><b class="num">{{overlap}}</b>shared by two funds</p></li>
+    <li><h3 class="display"><a href="methodology.html#undisclosed">What can’t be seen?</a></h3><p>Some funds publish only part of what they hold, which limits what anyone can say.</p><p class="figure"><b class="num">{{lowest_known}}</b>known, at the lowest</p></li>
+  </ul>
+  <p class="soft section-note">Figures come from the fictional sample portfolios in the demo.</p>
+</section>
+
+<section class="wrap section halves">
+  <div>
+    <h2>The unknown stays on the page</h2>
+    <p class="lede">When a fund publishes only its ten largest holdings, the rest is a gap. GulfXray shows the gap. It never stretches the visible part to fill it, and it gives a range wherever the answer is uncertain.</p>
+  </div>
+  <div class="known">
+    <h3>How much of each sample portfolio is known</h3>
+    <ul class="bars">
+{{known_bars}}
+    </ul>
+    <p class="soft">Hatching marks holdings the fictional funds do not publish.</p>
+  </div>
+</section>
+
+<section class="water closing">
+  <canvas class="field" id="closing-field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h2>The method comes before the findings</h2>
+    <p class="lede">This first edition sets out how the research works and lets you test it. It reports no findings about any real fund or company.</p>
+    <div class="actions"><a class="button solid" href="methodology.html">Read the methodology</a><a class="button glass" href="demo.html">Explore the demo</a></div>
+  </div>
+</section>
+<script type="module" src="js/home.js"></script>

@@ -1,0 +1,54 @@
+# Environments
+.venv/
+venv/
+env/
+
+# Python caches and builds
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Secrets and local configuration
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+*credentials*
+*secret*
+.claude/
+
+# Real identifiers, holdings and tests against them stay on this machine
+tests/local/
+*.local.csv
+
+# Investor data: nothing in data/ is tracked unless it is allow-listed below
+data/*
+!data/demo_holdings.csv
+!data/demo_direct_positions.csv
+!data/demo_portfolios.csv
+!data/holdings_template.csv
+!data/direct_positions_template.csv
+!data/demo_companies.csv
+uploads/
+private/
+*.xlsx
+*.xls
+*.pdf
+
+# Temporary and OS files
+*.tmp
+*.log
+*.bak
+~$*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
