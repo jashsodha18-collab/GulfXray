@@ -8,6 +8,13 @@
 <title>GulfXray: what do you really own?</title>
 <meta name="description" content="Independent research on UAE and GCC portfolio exposure. Trace a holding from an ETF to the company underneath, on fictional data.">
 <meta name="theme-color" content="#021f28">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GulfXray">
+<meta property="og:title" content="GulfXray: what do you really own?">
+<meta property="og:description" content="Independent research on UAE and GCC portfolio exposure. Trace a holding from an ETF to the company underneath, on fictional data.">
+<meta name="twitter:card" content="summary">
+<link rel="preload" href="fonts/source-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -8 42 42'%3E%3Crect x='-2' y='-8' width='42' height='42' rx='10' fill='%2304303c'/%3E%3Ccircle cx='13' cy='13' r='11.5' fill='none' stroke='%235fcbf0' stroke-width='2'/%3E%3Ccircle cx='25' cy='13' r='11.5' fill='none' stroke='%23f58fb8' stroke-width='2'/%3E%3Ccircle cx='19' cy='13' r='4.6' fill='%23fdf7ef'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/site.css">
 </head>
@@ -28,7 +35,7 @@
   <div class="wrap">
     <div>
       <h1>What do you really own?</h1>
-      <p class="lede">Two ETFs can look like two separate choices and still hold the same company. GulfXray is independent research into what UAE and GCC portfolios contain once every fund is opened.</p>
+      <p class="lede">Two exchange-traded funds (ETFs) can look like two separate choices and still hold the same company. GulfXray is independent research into what portfolios in the UAE and wider Gulf (GCC) contain once every fund is opened.</p>
       <div class="actions"><a class="button solid" href="#trace">Trace a holding</a><a class="button glass" href="methodology.html">Read the methodology</a></div>
     </div>
     <figure class="optics" id="optics">
@@ -38,7 +45,7 @@
       <div class="pearl"></div>
       <p class="tag source-a"><b class="num">15.4%</b>of Sample Comet UAE ETF</p>
       <p class="tag source-b"><b class="num">12.4%</b>of Sample Lemon UAE ETF</p>
-      <figcaption class="tag shared glass"><strong>Sample Thimble Medicines</strong><br>Two fictional ETFs, one shared company</figcaption>
+      <figcaption class="tag shared glass"><strong>Sample Thimble Medicines</strong><br>7.72% of a fictional portfolio, via two ETFs</figcaption>
     </figure>
   </div>
 </section>
@@ -55,7 +62,7 @@
       <div class="holdings">
         <h3 id="inside">Inside Sample Comet UAE ETF</h3>
         <p class="soft" id="inside-note"></p>
-        <ul id="holdings" aria-labelledby="inside"></ul>
+        <ul id="holdings" role="list" aria-labelledby="inside"></ul>
       </div>
       <div class="reading" id="reading">
         <h3>Sample Thimble Medicines</h3>
@@ -76,13 +83,13 @@
     <li><h3 class="display"><a href="demo.html#overlap-section">Do the funds repeat each other?</a></h3><p>Different names on the label say little about how much two funds have in common.</p><p class="figure"><b class="num">58.2%</b>shared by two funds</p></li>
     <li><h3 class="display"><a href="methodology.html#undisclosed">What can’t be seen?</a></h3><p>Some funds publish only part of what they hold, which limits what anyone can say.</p><p class="figure"><b class="num">76.0%</b>known, at the lowest</p></li>
   </ul>
-  <p class="soft section-note">Figures come from the fictional sample portfolios in the demo.</p>
+  <p class="soft section-note">All figures are fictional. The first three come from the sample portfolio “UAE funds and shares”, the last from “GCC blend”.</p>
 </section>
 
 <section class="wrap section halves">
   <div>
     <h2>The unknown stays on the page</h2>
-    <p class="lede">When a fund publishes only its ten largest holdings, the rest is a gap. GulfXray shows the gap. It never stretches the visible part to fill it, and it gives a range wherever the answer is uncertain.</p>
+    <p class="lede">When a fund publishes only its ten largest holdings, the rest is a gap. GulfXray shows the gap. It never stretches the visible part to fill it. Concentration scores become a range, and other figures count only what is known.</p>
   </div>
   <div class="known">
     <h3>How much of each sample portfolio is known</h3>

@@ -1,8 +1,9 @@
 # GulfXray
 
 **If you own Gulf funds and shares, what do you really own?** GulfXray is an independent research
-project on UAE and GCC portfolio exposure. It opens up the funds in a portfolio, adds what is inside
-them to the shares held directly, and shows how much is still unknown.
+project on portfolio exposure in the UAE and the wider Gulf Cooperation Council (GCC). It opens up
+the exchange-traded funds (ETFs) in a portfolio, adds what is inside them to the shares held
+directly, and shows how much is still unknown. This is called *look-through* analysis.
 
 ![GulfXray homepage](docs/screenshots/site-home.jpg)
 
@@ -41,15 +42,18 @@ the website.
 
 ### Principles
 
-- **Unknown stays unknown.** Undisclosed weight is reported, never rescaled away. When it makes a
-  figure uncertain, a range is shown.
-- **No guessed matches.** Securities match on exact identifiers only, and two ISINs are never merged.
+- **Unknown stays unknown.** Undisclosed weight is reported, never rescaled away. Concentration
+  scores are then shown as a range, and other figures count only what is known.
+- **No guessed matches.** Securities match on an exact identifier. If it is missing, an exact ticker
+  and exchange is used, then an exact name that fits only one security. Similar names are never
+  matched, and two different ISINs (the standard 12-character security codes) are never merged.
 - **Totals must reconcile.** If an instrument's parts do not add up to 100%, the engine raises an
   error instead of showing a result.
 
 ## View the website
 
-It is plain HTML, CSS and JavaScript with nothing to install:
+It is plain HTML, CSS and JavaScript. Python 3 is used only to serve the files, with no packages to
+install:
 
 ```bash
 git clone https://github.com/jashsodha18-collab/GulfXray.git
@@ -59,7 +63,8 @@ python3 -m http.server 4331 --bind 127.0.0.1 --directory site
 
 Then open `http://localhost:4331`.
 
-To change it, edit `site/src/` or `scripts/build_demo_data.py`, then rebuild:
+To change it, first set up the Python environment under [Run the local app](#run-the-local-app).
+Then edit `site_src/` or `scripts/build_demo_data.py` and rebuild:
 
 ```bash
 python scripts/build_demo_data.py     # draws the synthetic data from a fixed random seed
@@ -113,21 +118,23 @@ Weights and allocations are percentages: `12.5` means 12.5%. Dates use `YYYY-MM-
 | Required | `security_name`, `ticker`, `isin`, `exchange`, `allocation_pct` |
 | Optional | `sector`, `asset_class`, `currency`, `market_value`, `country` |
 
-A required column must be present, but an identifier can be left blank if the source does not give
-one.
+Every required column must be present. `security_isin`, and `isin` for direct positions, can be blank
+if the source does not give one. `fund_isin` must always be a valid ISIN.
 
 ## Methodology
 
 `E(j) = Σ [ A(i) × W(i,j) ] + D(j)`
 
 Total exposure to a security is the sum of each ETF's allocation times the security's weight in that
-ETF, plus the direct holding. With 50% in a fund that holds 30% of a company, and 25% held
-directly:
+ETF, plus the direct holding. Suppose 50% of a portfolio is in a fund, 30% of that fund is invested
+in one company, and another 25% of the portfolio is in the same company's shares:
 
 `(50% × 30%) + 25% = 40%`
 
-Overlap is `Σ min(weight A, weight B)`. HHI is the sum of squared decimal weights, and effective
-holdings is `1 ÷ HHI`. See [docs/methodology.md](docs/methodology.md) for full details.
+Overlap adds up the smaller of the two weights for every company both funds hold:
+`Σ min(weight A, weight B)`. The Herfindahl–Hirschman Index (HHI) measures concentration by adding up
+squared decimal weights: 1 is a single holding, and near 0 is widely spread. Effective holdings,
+`1 ÷ HHI`, is the number of equal holdings that would be just as concentrated. See [docs/methodology.md](docs/methodology.md) for full details.
 
 ## Architecture
 
@@ -146,11 +153,11 @@ core/                Calculation engine, with no Streamlit imports
   portfolio.py         Analysis and scenarios
 components/          One module per page, plus theme, charts and session state
 data/                Synthetic demo files and templates
-site/                Research website
-  src/                 Page content
+site_src/            Website page content, before figures are filled in
+site/                Research website, ready to serve
   js/engine.js         The same arithmetic, for the browser
   js/data.js           Generated synthetic data
-scripts/             Website build scripts
+scripts/             Demo data and website build scripts
 docs/                Methodology and data sources
 tests/               Pytest suite
 ```
@@ -167,8 +174,9 @@ python -m pytest
 The suite covers the calculations, matching rules, file validation, scenarios and uploads. It also
 renders every app page, with and without a portfolio.
 
-For the website, tests run the browser engine in Node.js and check that it gives the same numbers as
-Python for 42 portfolios and every pair of funds. They also check that pages make no outside requests
+For the website, tests run the browser engine in Node.js and compare exposure, HHI, industry and
+market figures with Python in 42 cases: the three demo portfolios and 39 changes to their
+allocations. Overlap is compared for every pair of funds. They also check that pages make no outside requests
 and contain only synthetic data. The Node.js tests are skipped if it is not installed.
 
 ## Data sources

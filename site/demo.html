@@ -8,6 +8,13 @@
 <title>Demo: open up a sample portfolio | GulfXray</title>
 <meta name="description" content="Explore three fictional UAE and GCC portfolios: underlying exposure, concentration, fund overlap and what-if allocations.">
 <meta name="theme-color" content="#021f28">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GulfXray">
+<meta property="og:title" content="Demo: open up a sample portfolio | GulfXray">
+<meta property="og:description" content="Explore three fictional UAE and GCC portfolios: underlying exposure, concentration, fund overlap and what-if allocations.">
+<meta name="twitter:card" content="summary">
+<link rel="preload" href="fonts/source-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -8 42 42'%3E%3Crect x='-2' y='-8' width='42' height='42' rx='10' fill='%2304303c'/%3E%3Ccircle cx='13' cy='13' r='11.5' fill='none' stroke='%235fcbf0' stroke-width='2'/%3E%3Ccircle cx='25' cy='13' r='11.5' fill='none' stroke='%23f58fb8' stroke-width='2'/%3E%3Ccircle cx='19' cy='13' r='4.6' fill='%23fdf7ef'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/site.css">
 </head>
@@ -44,7 +51,8 @@
 
 <section class="wrap" aria-label="What the portfolio contains">
   <div class="film">
-    <p id="intro"></p>
+    <p id="intro">The demo needs JavaScript. If this message stays, its script did not load.</p>
+    <p class="plate-reading" id="plate-reading"></p>
     <div class="heads" id="heads"></div>
     <div class="plate" id="plate"></div>
     <ol class="key" id="key"></ol>
@@ -52,6 +60,7 @@
       <li>Width is the size of a position, height is weight inside it, so area is exposure.</li>
       <li><i class="l-minor"></i>Cash and other assets</li>
       <li id="legend-lead"><i class="l-lead"></i>Not disclosed</li>
+      <li>Select a slice too thin for a label to see its name above the chart.</li>
     </ul>
   </div>
 </section>
@@ -61,7 +70,7 @@
     <h2>Largest underlying exposures</h2>
     <p class="soft" id="ranking-note"></p>
     <ul class="legend" id="swatches"></ul>
-    <ol class="bars" id="ranking"></ol>
+    <ol class="bars" id="ranking" role="list"></ol>
   </div>
   <div class="reading" id="reading"></div>
 </section>
@@ -75,7 +84,7 @@
       <button type="button" data-field="market">Market</button>
       <button type="button" data-field="country">Country</button>
     </div>
-    <ul class="bars" id="groups"></ul>
+    <ul class="bars" id="groups" role="list"></ul>
   </div>
   <div>
     <dl class="facts" id="facts"></dl>
@@ -90,7 +99,8 @@
     <label>First fund<select id="fund-a"></select></label>
     <label>Second fund<select id="fund-b"></select></label>
   </div>
-  <div id="overlap" aria-live="polite"></div>
+  <div id="overlap"></div>
+  <p class="unseen" id="overlap-status" role="status"></p>
 </section>
 
 <section class="water what-if">
@@ -100,10 +110,12 @@
     <p class="soft">The other positions keep their proportions to each other. This shows what would change. It does not suggest what to do.</p>
     <div class="controls panel glass">
       <label>Position<select id="position"></select></label>
-      <label><span>Share of portfolio: <output id="weight-value" for="weight"></output></span>
+      <label><span>Share of portfolio: <span class="num" id="weight-value" aria-hidden="true"></span></span>
         <input id="weight" type="range" min="0" max="90"></label>
       <button class="button" type="button" id="reset">Reset</button>
     </div>
+    <p class="what-if-note" id="what-if-note"></p>
+    <p class="unseen" id="what-if-status" role="status"></p>
     <div class="solid-table">
       <table class="data">
         <caption class="unseen">What-if results</caption>

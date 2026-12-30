@@ -6,8 +6,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Methodology and limitations | GulfXray</title>
-<meta name="description" content="How GulfXray calculates look-through exposure, concentration and overlap, what is synthetic, and what the method cannot tell you.">
+<meta name="description" content="How GulfXray works out what a portfolio holds inside its funds, concentration and overlap, what is synthetic, and what the method cannot tell you.">
 <meta name="theme-color" content="#021f28">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GulfXray">
+<meta property="og:title" content="Methodology and limitations | GulfXray">
+<meta property="og:description" content="How GulfXray works out what a portfolio holds inside its funds, concentration and overlap, what is synthetic, and what the method cannot tell you.">
+<meta name="twitter:card" content="summary">
+<link rel="preload" href="fonts/source-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -8 42 42'%3E%3Crect x='-2' y='-8' width='42' height='42' rx='10' fill='%2304303c'/%3E%3Ccircle cx='13' cy='13' r='11.5' fill='none' stroke='%235fcbf0' stroke-width='2'/%3E%3Ccircle cx='25' cy='13' r='11.5' fill='none' stroke='%23f58fb8' stroke-width='2'/%3E%3Ccircle cx='19' cy='13' r='4.6' fill='%23fdf7ef'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/site.css">
 </head>
@@ -49,7 +56,7 @@
   <p>All of the data. The companies, funds, codes, weights, dates and portfolios on this site are fictional. A <a href="https://github.com/jashsodha18-collab/GulfXray/blob/main/scripts/build_demo_data.py">short script</a> draws them at random from a fixed seed. It reads no files, so no real holdings go into it, and running it again gives the same data.</p>
   <ul>
     <li>Every invented company and fund has a name that starts with “Sample”.</li>
-    <li>Codes look like <code>SAMPLE-C01</code>. They are not ISINs and can’t be used to look anything up.</li>
+    <li>Codes look like <code>SAMPLE-C01</code>. They are not ISINs, the standard 12-character codes for real securities, and can’t be used to look anything up.</li>
     <li>Industry labels are plain descriptions, not an official classification.</li>
     <li>Market labels such as “Dubai market (sample)” show how the method treats location. No invented company is listed anywhere.</li>
   </ul>
@@ -57,14 +64,14 @@
 </section>
 <section id="exposure">
   <h2>Exposure</h2>
-  <p>Exposure to a company is what you hold directly, plus your share of what each fund holds.</p>
+  <p>Exposure to a company is what you hold directly, plus your share of what each fund holds. Working it out by opening each fund is called look-through.</p>
   <p class="formula">exposure = direct holding + Σ (fund allocation × weight in fund)</p>
   <p>In the first sample portfolio, Sample Thimble Medicines is held directly and by both funds:</p>
   <div class="worked"><dl class="routes">
     <div class="source-direct"><i class="dot" aria-hidden="true"></i><dt>Held directly</dt><dd class="num">25.00%</dd></div>
     <div class="source-a"><i class="dot" aria-hidden="true"></i><dt>Sample Comet UAE ETF<small>30% of portfolio × 15.4% of fund</small></dt><dd class="num">4.62%</dd></div>
     <div class="source-b"><i class="dot" aria-hidden="true"></i><dt>Sample Lemon UAE ETF<small>25% of portfolio × 12.4% of fund</small></dt><dd class="num">3.10%</dd></div>
-    <div class="total"><dt>Real exposure</dt><dd class="num">32.72%</dd></div>
+    <div class="total"><dt>Total known exposure</dt><dd class="num">32.72%</dd></div>
   </dl></div>
   <p>The method looks one level deep. A fund held inside another fund counts as a single holding.</p>
 </section>
@@ -86,7 +93,7 @@
     <li>The same ticker and exchange, if the identifier is missing.</li>
     <li>The same name, if only one security has that name.</li>
   </ol>
-  <p>Similar names are never matched by guesswork, and different identifiers are never merged. An uncertain match stays separate, so exposure can be understated but not wrongly combined.</p>
+  <p>Similar names are never matched by guesswork, and different identifiers are never merged. An uncertain match stays separate, so the method is more likely to understate exposure than to combine two different companies.</p>
 </section>
 <section id="concentration">
   <h2>Concentration</h2>
@@ -130,7 +137,7 @@
 </section>
 <section id="checks">
   <h2>How it is checked</h2>
-  <p>The method is written in Python and has automated tests. The demo repeats the arithmetic in your browser, and a test confirms that both give the same numbers. The code is <a href="https://github.com/jashsodha18-collab/GulfXray">public on GitHub</a>.</p>
+  <p>The method is written in Python and has automated tests. The demo repeats the arithmetic in your browser, and a test compares its main results with the Python version. The code is <a href="https://github.com/jashsodha18-collab/GulfXray">public on GitHub</a>.</p>
 </section>
 </div>
 </div>

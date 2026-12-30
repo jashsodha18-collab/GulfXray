@@ -3,7 +3,7 @@
 Priority: (1) exact ISIN, (2) exact ticker and exchange when an ISIN is
 missing, (3) exact normalised name when unambiguous. There is no fuzzy
 matching, and two different ISINs are never merged. Anything uncertain stays
-separate and is reported, so exposure can be under-merged but not over-merged.
+separate and is reported, so errors lean towards under-merging.
 """
 
 from __future__ import annotations
@@ -94,10 +94,19 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
     by_ticker: dict[tuple[str, str], set[str]] = {}
     by_name: dict[str, set[str]] = {}
     key_tickers: dict[str, set[tuple[str, str]]] = {}
+    stated: dict[str, tuple[set[str], set[str]]] = {}  # every ticker and exchange seen per key
+
+    def conflicts(key: str, row: pd.Series) -> bool:
+        """True when the row states a ticker or exchange that the key does not have."""
+        return any(row[c] and seen and row[c] not in seen
+                   for c, seen in zip(("ticker", "exchange"), stated.get(key, (set(), set()))))
 
     def register(i: int, key: str, method: str) -> None:
         row = lines.loc[i]
         lines.at[i, "key"], lines.at[i, "method"] = key, method
+        for column, seen in zip(("ticker", "exchange"), stated.setdefault(key, (set(), set()))):
+            if row[column]:
+                seen.add(row[column])
         if row["ticker"] and row["exchange"]:
             by_ticker.setdefault((row["ticker"], row["exchange"]), set()).add(key)
             key_tickers.setdefault(key, set()).add((row["ticker"], row["exchange"]))
@@ -114,7 +123,8 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
             register(i, f"SAMPLE:{isin}", "Sample code")
     issues += _ticker_conflicts(by_ticker, key_tickers)
     for i in lines.index[has_isin & (lines["key"] == "")]:
-        lines.at[i, "key"] = f"UNVERIFIED:{lines.at[i, 'isin']}"
+        # The name is part of the key: placeholders such as "TBC" are shared by unrelated rows.
+        lines.at[i, "key"] = f"UNVERIFIED:{lines.at[i, 'isin']}|{lines.at[i, 'name_key']}"
         lines.at[i, "method"] = "Unverified ISIN"
 
     # Pass 2: exact ticker and exchange. Rows still open afterwards go to names.
@@ -134,9 +144,11 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
         lines.at[i, "key"], lines.at[i, "method"] = key, "Ticker + exchange"
 
     # Pass 3: exact normalised name. Rows that carry a ticker go first so that
-    # name-only rows can match them regardless of file order.
+    # name-only rows can match them regardless of file order, then rows with either.
     complete = [i for i in unmatched if lines.at[i, "ticker"] and lines.at[i, "exchange"]]
-    partial = [i for i in unmatched if i not in set(complete)]
+    partial = sorted(
+        (i for i in unmatched if i not in set(complete)),
+        key=lambda i: not (lines.at[i, "ticker"] or lines.at[i, "exchange"]))
     isin_names = {name: set(keys) for name, keys in by_name.items()}
     for i in complete:
         row = lines.loc[i]
@@ -147,7 +159,7 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
             continue
         if found:
             key = next(iter(found))
-            if key_tickers.get(key):
+            if key_tickers.get(key) or conflicts(key, row):
                 issues.append(warning(
                     "conflicting_ticker", f"{row['security_name']} has the same name as another "
                     f"security but is identified as {pair[0]} on {pair[1]}; kept separate",
@@ -159,21 +171,22 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
     for i in partial:
         row = lines.loc[i]
         found = by_name.get(row["name_key"], set())
-        if len(found) > 1:
+        separate = f"NAME:{row['name_key']}|{row['ticker']}|{row['exchange']}"
+        clash = bool(found) and all(conflicts(k, row) for k in found)
+        if separate in found:
+            key, clash = separate, False
+        elif len(found) > 1 and not clash:
             _ambiguous(lines, i, issues, "its name", len(found))
             continue
-        key = next(iter(found)) if found else f"NAME:{row['name_key']}"
-        known = key_tickers.get(key, set())
-        clash = known and not any(
-            row["ticker"] in ("", t) and row["exchange"] in ("", x) for t, x in known)
+        else:
+            key = next(iter(found)) if found else f"NAME:{row['name_key']}"
         if clash:
             issues.append(warning(
                 "conflicting_ticker", f"{row['security_name']} shares a name with another "
                 "security but its ticker or exchange differs; kept separate",
                 row["security_name"]))
-            key = f"NAME:{row['name_key']}|{row['ticker']}|{row['exchange']}"
-        lines.at[i, "key"] = key
-        lines.at[i, "method"] = "Name" if found and not clash else "Unmatched name"
+            key = separate
+        register(i, key, "Name" if found and not clash else "Unmatched name")
 
     _apply_mappings(lines, mappings or [], issues)
     securities, attribute_issues = _attributes(lines)
@@ -182,7 +195,8 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
 
 def _ambiguous(lines: pd.DataFrame, i: int, issues: list[Issue], basis: str, count: int) -> None:
     row = lines.loc[i]
-    identity = "|".join([row["name_key"], row["ticker"], row["exchange"]])
+    # The instrument is part of the key: two funds may mean different securities by one name.
+    identity = "|".join([row["name_key"], row["ticker"], row["exchange"], row["instrument"]])
     lines.at[i, "key"] = f"AMBIGUOUS:{identity}"
     lines.at[i, "method"] = "Ambiguous"
     issues.append(warning(
@@ -236,10 +250,10 @@ def _attributes(lines: pd.DataFrame) -> tuple[pd.DataFrame, list[Issue]]:
         for attribute in ATTRIBUTES:
             values = [v for v in ordered[attribute] if v]
             row[attribute] = values[0] if values else ""
-            if attribute in ("sector", "country", "exchange") and len(set(values)) > 1:
+            if attribute in ("sector", "country", "exchange", "asset_class") and len(set(values)) > 1:
                 issues.append(info(
                     f"conflicting_{attribute}", f"{row['security_name']}: files disagree on "
-                    f"{attribute} ({', '.join(sorted(set(values)))}); using '{values[0]}'",
+                    f"{attribute.replace('_', ' ')} ({', '.join(sorted(set(values)))}); using '{values[0]}'",
                     row["security_name"]))
         if key.startswith("ISIN:"):
             row["isin"] = key[5:]

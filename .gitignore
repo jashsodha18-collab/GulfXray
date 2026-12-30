@@ -18,18 +18,32 @@ dist/
 # Secrets and local configuration
 .env
 .env.*
+.envrc
+*.env
 .streamlit/secrets.toml
 *.pem
 *.key
+*.p12
+id_rsa*
+*token*.txt
 *credentials*
 *secret*
 .claude/
 
 # Real identifiers, holdings and tests against them stay on this machine
-tests/local/
-*.local.csv
+tests/local*/
+tests/test_real*
+*.local.*
+*.local *
 
-# Investor data: nothing in data/ is tracked unless it is allow-listed below
+# Investor data: no table is tracked, and nothing in data/, unless it is allow-listed below
+*.csv
+*.tsv
+*.parquet
+*.xls*
+*.ods
+*.numbers
+*.zip
 data/*
 !data/demo_holdings.csv
 !data/demo_direct_positions.csv
@@ -39,8 +53,6 @@ data/*
 !data/demo_companies.csv
 uploads/
 private/
-*.xlsx
-*.xls
 *.pdf
 
 # Temporary and OS files

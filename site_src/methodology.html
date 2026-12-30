@@ -1,5 +1,5 @@
 Methodology and limitations | GulfXray
-How GulfXray calculates look-through exposure, concentration and overlap, what is synthetic, and what the method cannot tell you.
+How GulfXray works out what a portfolio holds inside its funds, concentration and overlap, what is synthetic, and what the method cannot tell you.
 <section class="water head">
   <canvas class="field" id="head-field" aria-hidden="true"></canvas>
   <div class="wrap">
@@ -26,7 +26,7 @@ How GulfXray calculates look-through exposure, concentration and overlap, what i
   <p>All of the data. The companies, funds, codes, weights, dates and portfolios on this site are fictional. A <a href="https://github.com/jashsodha18-collab/GulfXray/blob/main/scripts/build_demo_data.py">short script</a> draws them at random from a fixed seed. It reads no files, so no real holdings go into it, and running it again gives the same data.</p>
   <ul>
     <li>Every invented company and fund has a name that starts with “Sample”.</li>
-    <li>Codes look like <code>SAMPLE-C01</code>. They are not ISINs and can’t be used to look anything up.</li>
+    <li>Codes look like <code>SAMPLE-C01</code>. They are not ISINs, the standard 12-character codes for real securities, and can’t be used to look anything up.</li>
     <li>Industry labels are plain descriptions, not an official classification.</li>
     <li>Market labels such as “Dubai market (sample)” show how the method treats location. No invented company is listed anywhere.</li>
   </ul>
@@ -34,14 +34,14 @@ How GulfXray calculates look-through exposure, concentration and overlap, what i
 </section>
 <section id="exposure">
   <h2>Exposure</h2>
-  <p>Exposure to a company is what you hold directly, plus your share of what each fund holds.</p>
+  <p>Exposure to a company is what you hold directly, plus your share of what each fund holds. Working it out by opening each fund is called look-through.</p>
   <p class="formula">exposure = direct holding + Σ (fund allocation × weight in fund)</p>
   <p>In the first sample portfolio, {{company}} is held directly and by both funds:</p>
   <div class="worked"><dl class="routes">
     <div class="source-direct"><i class="dot" aria-hidden="true"></i><dt>Held directly</dt><dd class="num">{{direct}}</dd></div>
     <div class="source-a"><i class="dot" aria-hidden="true"></i><dt>{{fund_a}}<small>{{alloc_a}} of portfolio × {{weight_a}} of fund</small></dt><dd class="num">{{part_a}}</dd></div>
     <div class="source-b"><i class="dot" aria-hidden="true"></i><dt>{{fund_b}}<small>{{alloc_b}} of portfolio × {{weight_b}} of fund</small></dt><dd class="num">{{part_b}}</dd></div>
-    <div class="total"><dt>Real exposure</dt><dd class="num">{{total}}</dd></div>
+    <div class="total"><dt>Total known exposure</dt><dd class="num">{{total}}</dd></div>
   </dl></div>
   <p>The method looks one level deep. A fund held inside another fund counts as a single holding.</p>
 </section>
@@ -63,7 +63,7 @@ How GulfXray calculates look-through exposure, concentration and overlap, what i
     <li>The same ticker and exchange, if the identifier is missing.</li>
     <li>The same name, if only one security has that name.</li>
   </ol>
-  <p>Similar names are never matched by guesswork, and different identifiers are never merged. An uncertain match stays separate, so exposure can be understated but not wrongly combined.</p>
+  <p>Similar names are never matched by guesswork, and different identifiers are never merged. An uncertain match stays separate, so the method is more likely to understate exposure than to combine two different companies.</p>
 </section>
 <section id="concentration">
   <h2>Concentration</h2>
@@ -107,7 +107,7 @@ How GulfXray calculates look-through exposure, concentration and overlap, what i
 </section>
 <section id="checks">
   <h2>How it is checked</h2>
-  <p>The method is written in Python and has automated tests. The demo repeats the arithmetic in your browser, and a test confirms that both give the same numbers. The code is <a href="https://github.com/jashsodha18-collab/GulfXray">public on GitHub</a>.</p>
+  <p>The method is written in Python and has automated tests. The demo repeats the arithmetic in your browser, and a test compares its main results with the Python version. The code is <a href="https://github.com/jashsodha18-collab/GulfXray">public on GitHub</a>.</p>
 </section>
 </div>
 </div>

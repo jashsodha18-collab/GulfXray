@@ -138,5 +138,12 @@ function drawThreads(animate) {
 }
 
 drawTrace();
-new ResizeObserver(() => drawThreads(false)).observe($("stage"));
+// An observer always reports once at the start; redrawing then would cut the animation short.
+const sizeOf = () => `${$("stage").offsetWidth} ${$("stage").offsetHeight}`;
+let drawnSize = sizeOf();
+new ResizeObserver(() => {
+  if (sizeOf() === drawnSize) return;
+  drawnSize = sizeOf();
+  drawThreads(false);
+}).observe($("stage"));
 document.fonts?.ready.then(() => drawThreads(false));

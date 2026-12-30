@@ -7,6 +7,7 @@ not synthetic.
 
 from __future__ import annotations
 
+import csv
 import json
 import sys
 from pathlib import Path
@@ -22,8 +23,10 @@ from core.normalisation import exchange_group, is_sample_id  # noqa: E402
 OUTPUT = ROOT / "site" / "js" / "data.js"
 INTROS = {
     "UAE funds and shares": "Two UAE funds, plus two of the same companies held directly.",
-    "GCC blend": "A GCC fund that publishes only its ten largest holdings.",
-    "Global core with a UAE tilt": "A global fund that publishes only part of what it holds.",
+    "GCC blend": "A GCC fund that publishes only its ten largest holdings, plus a UAE fund and three "
+                 "companies held directly.",
+    "Global core with a UAE tilt": "A global fund that publishes only part of what it holds, plus a "
+                                   "UAE fund and two companies held directly.",
 }
 
 
@@ -53,6 +56,11 @@ def build() -> dict:
          "allocations": {k: round(v, 10) for k, v in allocations.items()}}
         for name, allocations in load_demo_portfolios().items()
     ]
+    # A private sector_aliases.local.csv must never reach the public page.
+    with (ROOT / "data" / "demo_companies.csv").open(encoding="utf-8", newline="") as handle:
+        labels = {row["sector"] for row in csv.DictReader(handle)}
+    if not {c["group"] for c in companies.values()} <= labels:
+        raise ValueError("An industry label does not come from the synthetic demo files")
     if not all(is_sample_id(i) for i in [*companies, *funds]):
         raise ValueError("Only synthetic instruments may be exported to the website")
     return {"companies": companies, "funds": funds, "portfolios": portfolios}

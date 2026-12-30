@@ -36,11 +36,12 @@ export function followLight() {
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      for (const g of document.querySelectorAll(".glass")) {
-        const b = g.getBoundingClientRect();
-        const x = Math.min(Math.max((e.clientX - b.left) / b.width, 0), 1);
+      const glass = [...document.querySelectorAll(".glass")];
+      const boxes = glass.map((g) => g.getBoundingClientRect());
+      glass.forEach((g, i) => {
+        const x = Math.min(Math.max((e.clientX - boxes[i].left) / boxes[i].width, 0), 1);
         g.style.setProperty("--light-x", `${x * 100}%`);
-      }
+      });
     });
   }, { passive: true });
 }
@@ -74,7 +75,7 @@ export function drawReading(host, { id, result, allocations, data }) {
         el("dt", {}, p.direct ? "Held directly" : nameOf(p.instrument, data),
           p.direct ? null : el("small", {}, `${pct(p.allocation, 0)} of portfolio × ${pct(p.weight, 1)} of fund`)),
         el("dd", { class: "num" }, pct(p.exposure, 2)))),
-      el("div", { class: "total" }, el("dt", {}, "Real exposure"), el("dd", { class: "num" }, pct(company.total, 2)))),
+      el("div", { class: "total" }, el("dt", {}, "Total known exposure"), el("dd", { class: "num" }, pct(company.total, 2)))),
     el("p", { class: "verdict" }, verdict));
 
   const now = [company.direct, company.indirect];
@@ -111,7 +112,7 @@ export function drawPlate(host, { result, allocations, data, traced, onTrace }) 
         : `${name}: ${pct(p.exposure, 2)} of the portfolio, inside ${nameOf(id, data)}`;
       column.append(el(p.company ? "button" : "div", {
         class: `block${kind}`, title: label, "data-company": p.company || undefined,
-        "data-name": name, "data-value": pct(p.exposure),
+        "data-name": name, "data-value": pct(p.exposure), "data-short": pct(p.exposure, 0),
         ...(p.company ? { type: "button", "aria-label": label, onclick: () => onTrace(p.company) } : {}),
         style: { flexGrow: p.weight * 1000 },
       }));
@@ -120,10 +121,8 @@ export function drawPlate(host, { result, allocations, data, traced, onTrace }) 
   }
   host.replaceChildren(layer);
   markTraced(host, traced);
-  const fit = () => fitLabels(host);
-  fit();
   host.fitObserver?.disconnect();
-  host.fitObserver = new ResizeObserver(fit);
+  host.fitObserver = new ResizeObserver(() => fitLabels(host));
   host.fitObserver.observe(host);
 }
 
@@ -132,6 +131,7 @@ export function markTraced(host, id) {
     b.classList.toggle("traced", b.dataset.company === id);
     b.setAttribute("aria-pressed", String(b.dataset.company === id));
   }
+  fitLabels(host); // the traced label is bolder, so it may no longer fit
 }
 
 /** Print a label only where the whole of it fits; the title and reading carry the rest. */
@@ -142,7 +142,8 @@ function fitLabels(host) {
     if (height < 17) continue;
     const name = el("span", {}, b.dataset.name);
     const value = el("span", { class: "num" }, b.dataset.value);
-    for (const attempt of [[name, value], [name], [value]]) {
+    const short = el("span", { class: "num" }, b.dataset.short);
+    for (const attempt of [[name, value], [name], [value], [short]]) {
       b.replaceChildren(...attempt);
       if (b.scrollWidth <= width) break;
       b.replaceChildren();

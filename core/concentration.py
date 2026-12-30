@@ -75,6 +75,12 @@ def by_dimension(result: LookThrough, dimension: str) -> pd.DataFrame:
         groups = e["exchange"].map(exchange_group)
     else:
         groups = e[column].replace("", config.NOT_DISCLOSED)
+    # "OIL & GAS" and "Oil & gas" are one group, shown as its largest member spells it. A label
+    # that is also a bucket, such as a "Cash" sector, is marked so the two stay apart.
+    folded = groups.str.casefold()
+    groups = folded.map(groups.groupby(folded).first())
+    buckets = {b.value for b in Bucket}
+    groups = groups.map(lambda g: f"{g} ({dimension.lower()})" if g in buckets else g)
     known = e.groupby(groups)[["direct", "indirect", "total"]].sum()
     known.index.name = "group"
     known = known.reset_index().assign(kind="security")

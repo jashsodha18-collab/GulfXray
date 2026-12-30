@@ -509,7 +509,7 @@ export default {
   },
   {
    "name": "GCC blend",
-   "intro": "A GCC fund that publishes only its ten largest holdings.",
+   "intro": "A GCC fund that publishes only its ten largest holdings, plus a UAE fund and three companies held directly.",
    "allocations": {
     "SAMPLE-C12": 0.25,
     "SAMPLE-C10": 0.15,
@@ -520,7 +520,7 @@ export default {
   },
   {
    "name": "Global core with a UAE tilt",
-   "intro": "A global fund that publishes only part of what it holds.",
+   "intro": "A global fund that publishes only part of what it holds, plus a UAE fund and two companies held directly.",
    "allocations": {
     "SAMPLE-C09": 0.25,
     "SAMPLE-C13": 0.15,

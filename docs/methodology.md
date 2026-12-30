@@ -1,7 +1,8 @@
 # Methodology
 
 This is the full technical method behind both the website and the Python app. The website's own page
-is a shorter version of it. GulfXray describes exposure. It does not forecast, rate or recommend any investment.
+is a shorter version of it and uses plainer labels: "known contents" is holdings coverage, "industry"
+is sector, "market" is exchange, and "what if" is a scenario. GulfXray describes exposure. It does not forecast, rate or recommend any investment.
 
 ### Look-through exposure
 
@@ -56,8 +57,11 @@ matches the same sample code, never counts as verified, and is rejected in any f
 classified as synthetic.
 
 An ambiguous match stays separate and is flagged. So is an ISIN that fails its check digit. A manual
-mapping can resolve either one; it needs a reason, is timestamped and can be exported. Because
-uncertain rows stay separate, exposure to a company can be understated but not wrongly merged.
+mapping can resolve either one; it needs a reason, is timestamped and can be exported. An ambiguous
+row in each fund is mapped on its own, because two funds may mean different securities by one name.
+
+Because uncertain rows stay separate, errors are more likely to understate exposure than to merge
+different companies. A name-only match or a mistaken manual mapping can still be wrong.
 
 ### Coverage and verified holdings
 

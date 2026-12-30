@@ -50,7 +50,7 @@ def test_sector_totals_reconcile(example_fund, homes, bank):
 def test_exchange_uses_the_underlying_listing():
     a = fund(FUND_A, [
         holding("Homes", 0.4, HOMES, "HOMES", "DFM"), holding("BANK", 0.3, BANK, "BANK", "ADX"),
-        holding("Saudi Co", 0.2, "", "1234", "TADAWUL"), holding("US Co", 0.1, "", "USCO", "NYSE"),
+        holding("Saudi Co", 0.2, "", "ZZTEST1", "TADAWUL"), holding("US Co", 0.1, "", "USCO", "NYSE"),
     ], listing_exchange="NASDAQ")
     lib = library([a])
     totals = by_dimension(run({FUND_A: 1.0}, lib), "Exchange").set_index("group")["total"]

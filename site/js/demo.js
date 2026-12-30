@@ -9,7 +9,9 @@ let base;
 
 const current = () => data.portfolios[state.portfolio];
 const range = (low, high, show) => (show(low) === show(high) ? show(low) : `${show(low)} to ${show(high)}`);
-const change = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1)}`;
+const change = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v * 100) + 1e-9).toFixed(1)}`;
+const day = (iso) => new Date(iso).toLocaleDateString("en-GB",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replaceAll(" ", "\u00a0");
 
 function choosePortfolio(index) {
   state.portfolio = index;
@@ -35,6 +37,11 @@ function trace(id) {
   }
   drawTrace();
   $("trace-status").textContent = $("reading").summary;
+}
+
+function switchPortfolio(index) {
+  choosePortfolio(index);
+  $("trace-status").textContent = `${current().name}. ${$("reading").summary}`;
 }
 
 function drawPortfolio() {
@@ -76,6 +83,8 @@ function drawTrace() {
   const { allocations } = current();
   $("reading").summary = drawReading($("reading"), { id: state.traced, result: base, allocations, data });
   const c = base.companies.find((x) => x.id === state.traced);
+  $("plate-reading").replaceChildren(el("strong", {}, c.name), el("span", { class: "num" },
+    `${pct(c.total, 2)} of the portfolio: ${pct(c.direct, 2)} held directly, ${pct(c.indirect, 2)} through funds`));
   $("callout-name").textContent = c.name;
   $("callout-direct").textContent = pct(c.direct, 2);
   $("callout-indirect").textContent = pct(c.indirect, 2);
@@ -95,7 +104,7 @@ function drawConcentration() {
     el("span", { class: "num" }, pct(r.total)))));
   const c = concentration(base);
   const facts = [
-    ["Five largest companies", pct(c.top5)], ["Ten largest companies", pct(c.top10)],
+    ["Five largest known companies", pct(c.top5)], ["Ten largest known companies", pct(c.top10)],
     ["Known contents", pct(1 - base.undisclosed)],
     ["HHI (0 is spread out, 1 is a single holding)", range(c.hhiLow, c.hhiHigh, (v) => v.toFixed(3))],
     ["Effective number of holdings", range(c.effectiveLow, c.effectiveHigh, (v) => v.toFixed(1))],
@@ -103,7 +112,7 @@ function drawConcentration() {
   $("facts").replaceChildren(...facts.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", { class: "num" }, v))));
   $("facts-note").textContent = c.exact
     ? `${base.companies.length} companies, but the weights are so uneven that the portfolio is as concentrated as about ${c.effectiveLow.toFixed(0)} equal holdings.`
-    : `${pct(base.undisclosed)} of this portfolio is undisclosed, so two of these figures are ranges. One end assumes the hidden part is spread very thinly. The other assumes it is all in the largest company.`;
+    : `${pct(base.undisclosed)} of this portfolio is undisclosed, so the last two figures are ranges and the first two count known holdings only. One end of each range assumes the hidden part is spread very thinly. The other assumes it is all in the largest company.`;
 }
 
 function drawOverlap() {
@@ -118,7 +127,15 @@ function drawOverlap() {
   const notes = [a, b].filter((id) => !data.funds[id].complete).map((id) =>
     `${data.funds[id].name} discloses ${pct(data.funds[id].coverage)} of its holdings, so the true overlap may be higher.`);
   if (data.funds[a].asOf !== data.funds[b].asOf) {
-    notes.push(`The two funds’ holdings have different dates: ${data.funds[a].asOf} and ${data.funds[b].asOf}.`);
+    notes.push(`The two funds’ holdings have different dates: ${day(data.funds[a].asOf)} and ${day(data.funds[b].asOf)}.`);
+  }
+  const kind = o.observedOnly ? "Observed overlap" : "Overlap";
+  if (!o.shared.length) {
+    $("overlap").replaceChildren(
+      el("div", { class: "shared-sum" }, el("p", { class: "display num" }, pct(o.value)),
+        el("p", {}, `${kind}. No company appears in the published holdings of both funds.`)),
+      ...notes.map((n) => el("p", { class: "warn" }, n)));
+    return;
   }
   const most = Math.max(...o.shared.flatMap((s) => [s.a, s.b]));
   const wing = (side, weight, shared) => el("td", { class: `${side} num` }, el("div", { class: "wing" },
@@ -127,7 +144,7 @@ function drawOverlap() {
       weight > shared ? el("i", { style: { width: pct((weight - shared) / most, 2) } }) : null)));
   $("overlap").replaceChildren(
     el("div", { class: "shared-sum" }, el("p", { class: "display num" }, pct(o.value)),
-      el("p", {}, `${o.observedOnly ? "Observed overlap" : "Overlap"} across ${o.shared.length} shared ${o.shared.length === 1 ? "company" : "companies"}. Dark bars mark the part both funds have in common.`)),
+      el("p", {}, `${kind} across ${o.shared.length} shared ${o.shared.length === 1 ? "company" : "companies"}. Dark bars mark the part both funds have in common.`)),
     ...notes.map((n) => el("p", { class: "warn" }, n)),
     el("table", { class: "wings" },
       el("caption", { class: "unseen" }, "Weight of each shared company in the two funds"),
@@ -152,8 +169,8 @@ function drawWhatIf(rebuild = false) {
   const next = lookThrough(shift(allocations, id, weight), data);
   const [was, now] = [concentration(base), concentration(next)];
   const rows = [
-    ["Largest company", was.top1, now.top1], ["Five largest companies", was.top5, now.top5],
-    ["Ten largest companies", was.top10, now.top10],
+    ["Largest known company", was.top1, now.top1], ["Five largest known companies", was.top5, now.top5],
+    ["Ten largest known companies", was.top10, now.top10],
     ["Known contents", 1 - base.undisclosed, 1 - next.undisclosed],
     ...groupBy(base, "market").filter((g) => g.known).slice(0, 2).map((g) => [g.name, g.total,
       groupBy(next, "market").find((n) => n.name === g.name)?.total || 0]),
@@ -161,30 +178,49 @@ function drawWhatIf(rebuild = false) {
   $("what-if").replaceChildren(...rows.map(([name, a, b]) => el("tr", {},
     el("th", { scope: "row" }, name), el("td", {}, pct(a)), el("td", {}, pct(b)),
     el("td", {}, change(Math.abs(b - a) < 5e-4 ? 0 : b - a)))));
+  const moved = Math.abs(weight - allocations[id]) > 1e-9;
+  $("what-if-note").textContent = moved
+    ? `${nameOf(id, data)} at ${pct(weight, 0)} instead of ${pct(allocations[id], 0)}.`
+    : "Move the slider to see what would change.";
+  return `Largest known company: ${pct(was.top1)} now, ${pct(now.top1)} what if. Known contents: ${pct(1 - base.undisclosed)} now, ${pct(1 - next.undisclosed)} what if.`;
+}
+
+/** Tell screen readers the result once the slider rests, not at every step. */
+let resting;
+function changeWhatIf() {
+  const summary = drawWhatIf();
+  clearTimeout(resting);
+  resting = setTimeout(() => { $("what-if-status").textContent = summary; }, 500);
+}
+
+function announceOverlap() {
+  $("overlap-status").textContent = [...$("overlap").querySelectorAll(".shared-sum p, .warn")]
+    .map((p) => p.textContent).join(" ");
 }
 
 $("choices").replaceChildren(...data.portfolios.map((p, i) => el("label", {},
-  el("input", { type: "radio", name: "portfolio", checked: i === 0, onchange: () => choosePortfolio(i) }), p.name)));
+  el("input", { type: "radio", name: "portfolio", checked: i === 0, onchange: () => switchPortfolio(i) }), p.name)));
 for (const [n, id] of ["fund-a", "fund-b"].entries()) {
   $(id).replaceChildren(...Object.entries(data.funds).map(([key, f]) => el("option", { value: key }, f.name)));
-  $(id).addEventListener("change", (e) => { state.pair[n] = e.target.value; drawOverlap(); });
+  $(id).addEventListener("change", (e) => { state.pair[n] = e.target.value; drawOverlap(); announceOverlap(); });
 }
 for (const b of $("fields").children) {
   b.addEventListener("click", () => { state.field = b.dataset.field; drawConcentration(); });
 }
 $("position").addEventListener("change", (e) => {
   state.whatIf = { id: e.target.value, weight: current().allocations[e.target.value] };
-  drawWhatIf();
+  changeWhatIf();
 });
 $("weight").addEventListener("input", (e) => {
   state.whatIf.weight = e.target.value / 100;
-  drawWhatIf();
+  changeWhatIf();
 });
 $("reset").addEventListener("click", () => {
   state.whatIf.weight = current().allocations[state.whatIf.id];
-  drawWhatIf();
+  changeWhatIf();
 });
 choosePortfolio(0);
+document.fonts?.ready.then(() => markTraced($("plate"), state.traced));
 field($("head-field"));
 field($("what-if-field"));
 followLight();

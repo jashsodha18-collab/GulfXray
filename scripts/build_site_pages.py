@@ -1,4 +1,4 @@
-"""Assemble the website's pages from site/src: `python scripts/build_site_pages.py`.
+"""Assemble the website's pages from site_src: `python scripts/build_site_pages.py`.
 
 Each source file starts with a title line and a description line. The shared
 frame keeps the synthetic-data notice and security policy identical everywhere.
@@ -22,6 +22,7 @@ from core.overlap import overlap  # noqa: E402
 from core.portfolio import analyse  # noqa: E402
 
 SITE = ROOT / "site"
+SOURCE = ROOT / "site_src"  # kept out of site/, which is the folder a host would publish
 REPO = "https://github.com/jashsodha18-collab/GulfXray"
 NAV = [("demo.html", "Demo"), ("methodology.html", "Methodology"), (REPO, "Code")]
 MARK = ('<svg viewBox="0 0 38 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" '
@@ -53,7 +54,7 @@ def figures() -> dict[str, str]:
     library = load_demo_library()
     master = build_master(library)
     results = {n: analyse(a, library, master) for n, a in load_demo_portfolios().items()}
-    first = next(iter(results.values()))
+    first_name, first = next(iter(results.items()))
     top = first.result.exposures.iloc[0]
     parts = first.result.contributions
     parts = parts[parts["key"] == top.name]
@@ -71,13 +72,15 @@ def figures() -> dict[str, str]:
         "part_a": pct(row[fund_a.id]["exposure"], 2), "part_b": pct(row[fund_b.id]["exposure"], 2),
         "top5": pct(first.result.exposures["total"].head(5).sum()),
         "overlap": pct(overlap(fund_a, fund_b, master).value),
+        "first_portfolio": first_name,
+        "least_known": max(results, key=lambda n: results[n].result.undisclosed),
         "lowest_known": pct(min(1 - a.result.undisclosed for a in results.values())),
         "known_bars": known, "bar_60": bar(0.6),
     }
 
 
 def page(name: str) -> str:
-    title, description, body = (SITE / "src" / name).read_text(encoding="utf-8").split("\n", 2)
+    title, description, body = (SOURCE / name).read_text(encoding="utf-8").split("\n", 2)
     body = re.sub(r"\{\{(\w+)\}\}", lambda m: figures()[m.group(1)], body)
     links = "\n".join(
         f'    <li><a href="{href}"{" aria-current=page" if href == name else ""}>{label}</a></li>'
@@ -94,6 +97,13 @@ def page(name: str) -> str:
 <title>{title}</title>
 <meta name="description" content="{description}">
 <meta name="theme-color" content="#021f28">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GulfXray">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta name="twitter:card" content="summary">
+<link rel="preload" href="fonts/source-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="{ICON}">
 <link rel="stylesheet" href="css/site.css">
 </head>
@@ -126,6 +136,6 @@ def page(name: str) -> str:
 
 
 if __name__ == "__main__":
-    for source in sorted((SITE / "src").glob("*.html")):
+    for source in sorted(SOURCE.glob("*.html")):
         (SITE / source.name).write_text(page(source.name), encoding="utf-8")
         print(f"Wrote site/{source.name}")

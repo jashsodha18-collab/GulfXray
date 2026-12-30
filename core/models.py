@@ -85,7 +85,7 @@ class Security:
             return self.isin
         if self.ticker and self.exchange:
             return f"{self.ticker}|{self.exchange}"
-        return f"NAME|{self.name.upper()}"
+        return "|".join(p for p in ("NAME", self.name.upper(), self.ticker, self.exchange) if p)
 
     @property
     def listing_exchange(self) -> str:
@@ -133,7 +133,7 @@ class Fund:
         """Partial and top-ten files are incomplete whatever their weights sum to."""
         if self.classification in (None, Classification.PARTIAL, Classification.TOP_TEN):
             return False
-        return self.coverage >= config.COMPLETE_COVERAGE
+        return round(self.coverage, 10) >= config.COMPLETE_COVERAGE
 
     @property
     def status(self) -> str:

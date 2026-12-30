@@ -155,7 +155,7 @@ def test_text_colours_meet_wcag_aa(text, surface):
 
 def test_homepage_figures_are_never_typed_by_hand():
     """Every figure on the homepage comes from the engine, through a {{name}} token."""
-    source = (SITE / "src" / "index.html").read_text(encoding="utf-8")
+    source = (config.ROOT / "site_src" / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"\d(\.\d+)?%", source)
 
 
@@ -164,3 +164,7 @@ def test_scripts_make_no_requests_and_store_nothing():
         text = script.read_text(encoding="utf-8")
         assert not re.search(r"fetch\(|XMLHttp|WebSocket|sendBeacon|localStorage|sessionStorage"
                              r"|document\.cookie|innerHTML|eval\(", text), script.name
+
+
+def test_page_templates_are_not_in_the_folder_a_host_would_publish():
+    assert not any("{{" in p.read_text(encoding="utf-8") for p in SITE.rglob("*.html"))

@@ -86,7 +86,7 @@ def test_share_class_wording_is_kept():
 def test_invalid_isin_is_not_merged_by_name(homes):
     bad = HOMES[:-1] + "9"
     m = build_master(library([fund(FUND_A, [holding("Sample Homes", 1, bad)])], [homes]))
-    assert keys(m, FUND_A) == [f"UNVERIFIED:{bad}"]
+    assert keys(m, FUND_A) == [f"UNVERIFIED:{bad}|SAMPLE HOMES"]
 
 
 def test_manual_mapping_applies_and_is_recorded(homes):

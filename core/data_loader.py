@@ -49,6 +49,12 @@ def read_csv(data: bytes) -> tuple[pd.DataFrame, list[Issue]]:
         return empty, [error("unreadable_csv", f"Not a readable CSV: {exc}")]
     df = raw.iloc[1:].reset_index(drop=True).fillna("")
     df.columns = [str(c).strip().lower().replace(" ", "_") for c in raw.iloc[0]]
+    # Spreadsheets often export empty trailing columns.
+    df = df.loc[:, [bool(c) or df.iloc[:, i].str.strip().any() for i, c in enumerate(df.columns)]]
+    if df.apply(lambda column: column.str.contains("[\r\n]")).any(axis=None):
+        return empty, [error(
+            "unclosed_quote", "A cell runs over several lines, usually because of a stray quote "
+            "mark. Remove line breaks and unmatched quotes")]
     df = df[df.apply(lambda row: any(str(v).strip() for v in row), axis=1)].reset_index(drop=True)
     if len(df) > config.MAX_UPLOAD_ROWS:
         return empty, [error("too_many_rows", f"More than {config.MAX_UPLOAD_ROWS:,} rows")]
@@ -73,6 +79,11 @@ def _row(raw: pd.Series, columns: dict[str, str]) -> dict:
         "currency": norm.clean_text(get("currency")).upper(),
         "bucket": bucket,
     }
+
+
+def _is_total(row: dict) -> bool:
+    return not row["isin"] and not row["ticker"] and norm.normalise_name(
+        row["security_name"]) in {"TOTAL", "GRAND TOTAL", "SUBTOTAL", "SUB TOTAL"}
 
 
 def _single(group: pd.DataFrame, column: str) -> tuple[str, bool]:
@@ -141,6 +152,10 @@ def _parse_fund(
         weight = parse_number(raw["weight_pct"])
         if not row["security_name"]:
             issues.append(error("missing_name", "security_name is empty", line))
+        if _is_total(row):
+            issues.append(error(
+                "total_row", f"'{row['security_name']}' looks like a total, not a holding. Remove "
+                "the row, or add an identifier if it is a security", line))
         if weight is None:
             issues.append(error("invalid_weight", f"'{raw['weight_pct']}' is not a number", line))
             continue
@@ -156,6 +171,11 @@ def _parse_fund(
         })
     holdings = pd.DataFrame(rows, columns=HOLDING_COLUMNS)
     issues += _check_duplicates(holdings, name)
+    unknown = holdings[(holdings["bucket"] == Bucket.OTHER) & (holdings["asset_class"] != "Other")]
+    for label, lines in unknown.groupby("asset_class"):
+        issues.append(warning(
+            "unknown_asset_class", f"Asset class '{label}' is not recognised, so its "
+            f"{lines['weight'].sum():.2%} counts as other assets, not as companies", name))
     data_source = source or _single(group, "data_source")[0]
     synthetic = declared is Classification.SYNTHETIC or "synthetic" in data_source.lower()
     issues += _check_identifiers(holdings, name, synthetic)
@@ -225,6 +245,7 @@ def parse_direct(data: bytes) -> DirectImport:
         return result
     if df.duplicated().any():
         issues.append(error("duplicate_row", "The file contains identical repeated rows"))
+    names: dict[str, str] = {}
     for index, raw in df.iterrows():
         line = f"Data row {index + 1}"
         row = _row(raw, {})
@@ -245,6 +266,13 @@ def parse_direct(data: bytes) -> DirectImport:
             issues.append(info("missing_isin", f"{row['security_name']} has no ISIN", line))
         row["name"] = row.pop("security_name")
         security = Security(**row, synthetic=sample)
+        first_name = names.setdefault(security.id, norm.normalise_name(security.name))
+        if (security.isin and not sample and not norm.is_valid_isin(security.isin)
+                and first_name != norm.normalise_name(security.name)):
+            issues.append(error(
+                "shared_identifier", f"'{security.isin}' is not a valid ISIN and is used for "
+                "different names. Correct it or leave it blank", line))
+            continue
         if security.id in result.allocations:
             issues.append(warning(
                 "duplicate_holding", f"{security.name} appears more than once; allocations are "
@@ -337,7 +365,17 @@ def merge_funds(library: Library, funds: Iterable[Fund]) -> None:
 
 
 def merge_securities(library: Library, securities: Iterable[Security]) -> None:
-    """Add direct positions. One that is really a loaded ETF stays an ETF."""
+    """Add direct positions, keeping known details that the new file leaves blank.
+
+    One that is really a loaded ETF stays an ETF.
+    """
     for security in securities:
-        if security.id not in library.funds:
-            library.securities.setdefault(security.id, security)
+        if security.id in library.funds:
+            continue
+        old = library.securities.get(security.id)
+        if old:
+            kept = {k: v or getattr(old, k) for k, v in security.__dict__.items()}
+            if not security.asset_class:
+                kept["bucket"] = old.bucket
+            security = Security(**kept)
+        library.securities[security.id] = security
