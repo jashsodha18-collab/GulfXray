@@ -56,3 +56,12 @@ def test_the_repository_copy_assumes_no_address():
     for page in (config.ROOT / "site").glob("*.html"):
         text = page.read_text(encoding="utf-8")
         assert "canonical" not in text and "og:url" not in text
+
+
+def test_the_website_is_only_published_by_hand_and_after_the_tests():
+    text = (config.ROOT / ".github" / "workflows" / "publish.yml").read_text(encoding="utf-8")
+    assert re.findall(r"^on:.*(?:\n[ -].*)*", text, re.M) == ["on: workflow_dispatch"]
+    steps = [text.index(step) for step in ("python -m pytest", "build_publish.py", "upload-pages-artifact",
+                                           "deploy-pages")]
+    assert steps == sorted(steps)
+    check_address(re.search(r"build_publish\.py (\S+)", text)[1])

@@ -79,6 +79,9 @@ To prepare a copy for a web host, give the script the address the site will have
 python scripts/build_publish.py https://example.org/gulfxray/
 ```
 
+On GitHub, the "Publish website" workflow runs the tests, makes this copy and puts it on GitHub Pages.
+It starts only when run by hand from the Actions tab. Pushing a commit does not publish the website.
+
 ## Run the local app
 
 Requires Python 3.11 or later.
