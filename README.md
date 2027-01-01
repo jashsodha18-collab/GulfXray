@@ -230,6 +230,13 @@ what is synthetic, how to prepare a file, and why real holdings should not be co
 - Group exposure by parent company
 - Compare disclosures over time
 
+## Licence
+
+The code and fictional demo data are under the [MIT License](LICENSE): you may use, change and share
+them if you keep the copyright and licence notice. The writing, pictures, logo and GulfXray name are
+not included, and all rights in them are reserved. The fonts keep their own licence.
+[NOTICE.md](NOTICE.md) lists what falls under each.
+
 ## Disclaimer
 
 GulfXray is an analytical and educational project. It does not provide investment advice or recommend
