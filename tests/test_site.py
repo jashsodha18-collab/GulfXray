@@ -97,7 +97,7 @@ def test_pages_are_up_to_date():
 
 
 def test_expected_pages_exist():
-    assert [p.name for p in PAGES] == ["demo.html", "index.html", "methodology.html"]
+    assert [p.name for p in PAGES] == ["404.html", "demo.html", "index.html", "methodology.html"]
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)

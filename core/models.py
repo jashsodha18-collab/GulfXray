@@ -82,7 +82,11 @@ class Security:
     @property
     def id(self) -> str:
         if self.isin:
-            return self.isin
+            from core.normalisation import is_sample_id, is_valid_isin, normalise_name
+            if is_valid_isin(self.isin) or is_sample_id(self.isin):
+                return self.isin
+            # Placeholders such as "TBC" are shared by unrelated companies.
+            return f"{self.isin}|{normalise_name(self.name)}"
         if self.ticker and self.exchange:
             return f"{self.ticker}|{self.exchange}"
         return "|".join(p for p in ("NAME", self.name.upper(), self.ticker, self.exchange) if p)

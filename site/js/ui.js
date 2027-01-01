@@ -136,10 +136,12 @@ export function markTraced(host, id) {
 
 /** Print a label only where the whole of it fits; the title and reading carry the rest. */
 function fitLabels(host) {
+  const sample = host.querySelector(".block");
+  const line = sample ? Math.max(17, parseFloat(getComputedStyle(sample).fontSize) * 1.13) : 17;
   for (const b of host.querySelectorAll(".block")) {
     b.replaceChildren();
     const { clientWidth: width, clientHeight: height } = b;
-    if (height < 17) continue;
+    if (height < line) continue;
     const name = el("span", {}, b.dataset.name);
     const value = el("span", { class: "num" }, b.dataset.value);
     const short = el("span", { class: "num" }, b.dataset.short);

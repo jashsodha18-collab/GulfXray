@@ -94,31 +94,38 @@ function drawTrace() {
 function drawThreads(animate) {
   const svg = $("threads");
   const box = svg.getBoundingClientRect();
-  const down = matchMedia("(max-width: 1140px)").matches;
+  // Wide: three columns. Tablet: sources above, list and reading side by side. Phone: one stack.
+  const down = matchMedia("(max-width: 71.25em)").matches;
+  const stacked = matchMedia("(max-width: 51.25em)").matches;
   const row = $("holdings").querySelector("[aria-pressed=true]").getBoundingClientRect();
+  const card = $("holdings").parentElement.getBoundingClientRect();
   const target = $("reading").getBoundingClientRect();
   const parts = result.parts.filter((p) => p.company === state.company)
     .sort((a, b) => sources[a.instrument].localeCompare(sources[b.instrument]));
   const width = (p) => Math.max(p.exposure * 110, 1.5);
   const total = parts.reduce((sum, p) => sum + width(p) + 2, -2);
-  const middle = down ? row.left + row.width / 2 : row.top + row.height / 2;
-  let offset = middle - total / 2;
-  const curve = (x1, y1, x2, y2) => {
-    const [a, b] = down ? [[x1, (y1 + y2) / 2], [x2, (y1 + y2) / 2]] : [[(x1 + x2) / 2, y1], [(x1 + x2) / 2, y2]];
+  const across = row.left + row.width / 2 - total / 2;
+  const along = row.top + row.height / 2 - total / 2;
+  let offset = 0;
+  const curve = (x1, y1, x2, y2, vertical = down) => {
+    const [a, b] = vertical ? [[x1, (y1 + y2) / 2], [x2, (y1 + y2) / 2]] : [[(x1 + x2) / 2, y1], [(x1 + x2) / 2, y2]];
     return `M${x1} ${y1}C${a} ${b} ${x2} ${y2}`;
   };
   const paths = [];
   for (const p of parts) {
     const from = $("sources").querySelector(`[data-source="${p.direct ? "direct" : p.instrument}"]`).getBoundingClientRect();
-    const at = offset + width(p) / 2;
+    const x = across + offset + width(p) / 2;
+    const y = along + offset + width(p) / 2;
     offset += width(p) + 2;
     const L = box.left;
     const T = box.top;
-    const legs = down
-      ? [curve(from.left + from.width / 2 - L, from.bottom - T, at - L, row.top - T),
-        curve(at - L, row.bottom - T, at - L, target.top - T)]
-      : [curve(from.right - L, from.top + from.height / 2 - T, row.left - L, at - T),
-        curve(row.right - L, at - T, target.left - L, Math.min(Math.max(at, target.top + 30), target.bottom - 30) - T)];
+    const enter = down
+      ? curve(from.left + from.width / 2 - L, from.bottom - T, x - L, (stacked ? row.top : card.top + 4) - T)
+      : curve(from.right - L, from.top + from.height / 2 - T, row.left - L, y - T);
+    const leave = stacked ? curve(x - L, row.bottom - T, x - L, target.top - T)
+      : curve(row.right - L, y - T, target.left - L,
+        Math.min(Math.max(y, target.top + 30), target.bottom - 30) - T, false);
+    const legs = [enter, leave];
     legs.forEach((d, i) => {
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", d);

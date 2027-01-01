@@ -68,6 +68,13 @@ def _side_by_side(before: pd.Series, after: pd.Series) -> pd.DataFrame:
     return table.sort_values("change", key=abs, ascending=False)
 
 
+def _same_labels(before: pd.Series, after: pd.Series) -> tuple[pd.Series, pd.Series]:
+    """Spell each group one way. Its label follows its largest member, which can differ."""
+    label = {g.casefold(): g for g in [*after.index, *before.index]}
+    return (before.rename(index=lambda g: label[g.casefold()]),
+            after.rename(index=lambda g: label[g.casefold()]))
+
+
 def compare(original: Analysis, hypothetical: Analysis, master: SecurityMaster) -> Comparison:
     """Differences between two valid portfolios. Descriptive only."""
     def metrics(a: Analysis) -> pd.Series:
@@ -86,8 +93,9 @@ def compare(original: Analysis, hypothetical: Analysis, master: SecurityMaster) 
         original.result.exposures["total"], hypothetical.result.exposures["total"])
     securities.insert(0, "security_name", master.securities["security_name"].reindex(securities.index))
     dimensions = {
-        d: _side_by_side(*(
-            by_dimension(a.result, d).set_index("group")["total"] for a in (original, hypothetical)))
+        d: _side_by_side(*_same_labels(*(
+            by_dimension(a.result, d).set_index("group")["total"]
+            for a in (original, hypothetical))))
         for d in ("Sector", "Exchange")
     }
     table = _side_by_side(metrics(original), metrics(hypothetical))

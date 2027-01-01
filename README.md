@@ -72,6 +72,13 @@ python scripts/build_site_data.py     # exports the synthetic demo from the Pyth
 python scripts/build_site_pages.py    # fills in figures from the engine and adds the shared frame
 ```
 
+To prepare a copy for a web host, give the script the address the site will have. It writes to
+`build/site/` and uploads nothing:
+
+```bash
+python scripts/build_publish.py https://example.org/gulfxray/
+```
+
 ## Run the local app
 
 Requires Python 3.11 or later.
@@ -80,10 +87,12 @@ Requires Python 3.11 or later.
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-streamlit run app.py
+streamlit run app.py --server.address localhost
 ```
 
-The app opens at `http://localhost:8501` with a synthetic portfolio loaded.
+The app opens at `http://localhost:8501` with a synthetic portfolio loaded. The `--server.address`
+setting keeps it off your local network. If Streamlit asks for an email address the first time,
+leave it blank and press Enter.
 
 | Look-through | Concentration |
 |---|---|
@@ -93,7 +102,8 @@ The app opens at `http://localhost:8501` with a synthetic portfolio loaded.
 
 1. In **Portfolio Builder**, choose **Start without demo data**.
 2. Download the official holdings file for your ETF and arrange it to the holdings template.
-3. Upload it and choose the classification that truthfully describes it.
+3. Upload it and choose the classification that truthfully describes it. Your choice covers every fund
+   in the file and overrides its `classification` column.
 4. Set allocations that total 100% across 2 to 20 instruments, then select **Apply portfolio**.
 
 Uploads are held in memory for the session. The app does not write them to disk or send them
@@ -119,7 +129,24 @@ Weights and allocations are percentages: `12.5` means 12.5%. Dates use `YYYY-MM-
 | Optional | `sector`, `asset_class`, `currency`, `market_value`, `country` |
 
 Every required column must be present. `security_isin`, and `isin` for direct positions, can be blank
-if the source does not give one. `fund_isin` must always be a valid ISIN.
+if the source does not give one. `fund_isin` must be a valid ISIN, or a sample code such as
+`SAMPLE-F01` in a file classified as synthetic. The template uses sample codes, so replace them all
+before importing real holdings.
+
+`asset_class` decides how a row is counted:
+
+| Counted as | Accepted labels |
+|---|---|
+| Security | `Equity`, `Stock`, `Common Stock`, `Fixed Income`, `Bond`, `Sukuk`, `ETF`, `Fund` |
+| Cash | `Cash`, `Money Market`, `Cash and equivalents` |
+| Derivative | `Derivative`, `Future`, `Forward`, `Option`, `Swap` |
+| Other asset | `Other`, `Receivable` |
+
+In a holdings file, any other label counts as an other asset and gives a warning. A blank label counts
+as a security, unless the name is plainly cash, such as `AED CASH`.
+
+Remove total rows, line breaks inside cells, unmatched quote marks and identical repeated rows before
+uploading, because they are rejected.
 
 ## Methodology
 

@@ -24,7 +24,8 @@ Company B, where Fund X holds 30% Company A and 8% Company B:
 - Company B: (50% × 8%) + 25% = **29%**
 
 The engine uses decimals throughout (0.25 means 25%). Look-through stops at one level: an ETF held
-inside another ETF is counted as a single security and flagged.
+inside another ETF is counted as a single security. It is flagged when its `asset_class` is `ETF` or
+`Fund`; labelled as anything else, it cannot be recognised as a fund.
 
 ### What happens to weight that is not disclosed
 
@@ -49,14 +50,17 @@ Rules are applied in order, and there is no fuzzy matching:
 
 1. **Exact ISIN.** Two different ISINs are never merged, so share classes stay separate.
 2. **Exact ticker and exchange**, only when the ISIN is missing.
-3. **Exact normalised name**, only when it points to a single security. Normalising ignores case,
-   punctuation and trailing legal forms such as PJSC. It keeps share-class wording.
+3. **Exact normalised name**, only when it points to a single security and no stated ticker or
+   exchange conflicts. Normalising ignores case, punctuation and trailing legal forms such as PJSC.
+   It keeps share-class wording.
 
 Synthetic files use sample codes such as `SAMPLE-C01` in place of an ISIN. A sample code only ever
 matches the same sample code, never counts as verified, and is rejected in any file that is not
 classified as synthetic.
 
-An ambiguous match stays separate and is flagged. So is an ISIN that fails its check digit. A manual
+An ambiguous match stays separate and is flagged. An ISIN that fails its check digit is flagged too,
+and is never matched to a valid ISIN, ticker or name. Rows sharing an invalid code are combined only
+when their names also match, so a placeholder such as `TBC` does not join different companies. A manual
 mapping can resolve either one; it needs a reason, is timestamped and can be exported. An ambiguous
 row in each fund is mapped on its own, because two funds may mean different securities by one name.
 
@@ -89,7 +93,9 @@ value is used and the conflict is listed under Data Quality.
 ### Exchange exposure
 
 Exposure is grouped by where the **underlying company** is listed, not where the ETF trades: DFM,
-ADX, other GCC exchanges and international. The exchange on which you trade each instrument is
+ADX, other GCC exchanges and international. A blank exchange is shown as "Not disclosed". Any name the
+engine does not recognise counts as international, without a warning, so use a code: `DFM`, `ADX`,
+`NASDAQ DUBAI`, `TADAWUL`, `QSE`, `BOURSA KUWAIT`, `BHB` or `MSX`. The exchange on which you trade each instrument is
 reported separately.
 
 ### ETF overlap

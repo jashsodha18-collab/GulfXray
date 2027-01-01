@@ -9,7 +9,11 @@ let base;
 
 const current = () => data.portfolios[state.portfolio];
 const range = (low, high, show) => (show(low) === show(high) ? show(low) : `${show(low)} to ${show(high)}`);
-const change = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v * 100) + 1e-9).toFixed(1)}`;
+// From the two figures as printed, so every row adds up on the page.
+const change = (from, to) => {
+  const v = parseFloat(pct(to)) - parseFloat(pct(from));
+  return Math.abs(v) < .05 ? "0.0" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
+};
 const day = (iso) => new Date(iso).toLocaleDateString("en-GB",
   { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replaceAll(" ", "\u00a0");
 
@@ -177,7 +181,7 @@ function drawWhatIf(rebuild = false) {
   ];
   $("what-if").replaceChildren(...rows.map(([name, a, b]) => el("tr", {},
     el("th", { scope: "row" }, name), el("td", {}, pct(a)), el("td", {}, pct(b)),
-    el("td", {}, change(Math.abs(b - a) < 5e-4 ? 0 : b - a)))));
+    el("td", {}, change(a, b)))));
   const moved = Math.abs(weight - allocations[id]) > 1e-9;
   $("what-if-note").textContent = moved
     ? `${nameOf(id, data)} at ${pct(weight, 0)} instead of ${pct(allocations[id], 0)}.`

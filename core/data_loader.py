@@ -49,6 +49,9 @@ def read_csv(data: bytes) -> tuple[pd.DataFrame, list[Issue]]:
         return empty, [error("unreadable_csv", f"Not a readable CSV: {exc}")]
     df = raw.iloc[1:].reset_index(drop=True).fillna("")
     df.columns = [str(c).strip().lower().replace(" ", "_") for c in raw.iloc[0]]
+    # An unnamed first column that only counts the rows is a saved table index, not data.
+    if len(df) and not df.columns[0] and list(df.iloc[:, 0]) == [str(i) for i in range(len(df))]:
+        df = df.iloc[:, 1:]
     # Spreadsheets often export empty trailing columns.
     df = df.loc[:, [bool(c) or df.iloc[:, i].str.strip().any() for i, c in enumerate(df.columns)]]
     if df.apply(lambda column: column.str.contains("[\r\n]")).any(axis=None):
@@ -245,13 +248,17 @@ def parse_direct(data: bytes) -> DirectImport:
         return result
     if df.duplicated().any():
         issues.append(error("duplicate_row", "The file contains identical repeated rows"))
-    names: dict[str, str] = {}
     for index, raw in df.iterrows():
         line = f"Data row {index + 1}"
         row = _row(raw, {})
         allocation = parse_number(raw["allocation_pct"])
         if not row["security_name"]:
             issues.append(error("missing_name", "security_name is empty", line))
+            continue
+        if _is_total(row):
+            issues.append(error(
+                "total_row", f"'{row['security_name']}' looks like a total, not a position. Remove "
+                "the row, or add an identifier if it is a security", line))
             continue
         if allocation is None or not 0 <= allocation <= 100:
             issues.append(error(
@@ -266,13 +273,6 @@ def parse_direct(data: bytes) -> DirectImport:
             issues.append(info("missing_isin", f"{row['security_name']} has no ISIN", line))
         row["name"] = row.pop("security_name")
         security = Security(**row, synthetic=sample)
-        first_name = names.setdefault(security.id, norm.normalise_name(security.name))
-        if (security.isin and not sample and not norm.is_valid_isin(security.isin)
-                and first_name != norm.normalise_name(security.name)):
-            issues.append(error(
-                "shared_identifier", f"'{security.isin}' is not a valid ISIN and is used for "
-                "different names. Correct it or leave it blank", line))
-            continue
         if security.id in result.allocations:
             issues.append(warning(
                 "duplicate_holding", f"{security.name} appears more than once; allocations are "

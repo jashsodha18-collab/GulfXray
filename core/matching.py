@@ -146,9 +146,12 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
     # Pass 3: exact normalised name. Rows that carry a ticker go first so that
     # name-only rows can match them regardless of file order, then rows with either.
     complete = [i for i in unmatched if lines.at[i, "ticker"] and lines.at[i, "exchange"]]
-    partial = sorted(
-        (i for i in unmatched if i not in set(complete)),
-        key=lambda i: not (lines.at[i, "ticker"] or lines.at[i, "exchange"]))
+    # Sorted by what they state, so the order files were loaded in cannot change a match.
+    def order(i: int) -> tuple:
+        ticker, exchange = lines.at[i, "ticker"], lines.at[i, "exchange"]
+        return not (ticker or exchange), not ticker, ticker, exchange
+
+    partial = sorted((i for i in unmatched if i not in set(complete)), key=order)
     isin_names = {name: set(keys) for name, keys in by_name.items()}
     for i in complete:
         row = lines.loc[i]
@@ -171,7 +174,11 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
     for i in partial:
         row = lines.loc[i]
         found = by_name.get(row["name_key"], set())
-        separate = f"NAME:{row['name_key']}|{row['ticker']}|{row['exchange']}"
+        # A ticker or exchange is part of the key, so a saved mapping stays with its own row.
+        separate = f"NAME:{row['name_key']}"
+        if row["ticker"] or row["exchange"]:
+            separate += f"|{row['ticker']}|{row['exchange']}"
+            found = {k for k in found if not conflicts(k, row)} or found
         clash = bool(found) and all(conflicts(k, row) for k in found)
         if separate in found:
             key, clash = separate, False
@@ -179,7 +186,7 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
             _ambiguous(lines, i, issues, "its name", len(found))
             continue
         else:
-            key = next(iter(found)) if found else f"NAME:{row['name_key']}"
+            key = next(iter(found)) if found else separate
         if clash:
             issues.append(warning(
                 "conflicting_ticker", f"{row['security_name']} shares a name with another "
@@ -189,6 +196,7 @@ def build_master(library: Library, mappings: list[ManualMapping] | None = None) 
         register(i, key, "Name" if found and not clash else "Unmatched name")
 
     _apply_mappings(lines, mappings or [], issues)
+    _distinguish(lines, library)
     securities, attribute_issues = _attributes(lines)
     return SecurityMaster(lines, securities, issues + attribute_issues)
 
@@ -202,6 +210,23 @@ def _ambiguous(lines: pd.DataFrame, i: int, issues: list[Issue], basis: str, cou
     issues.append(warning(
         "ambiguous_match", f"{row['security_name']} could be any of {count} securities by "
         f"{basis}; kept separate until mapped manually", row["security_name"]))
+
+
+def _distinguish(lines: pd.DataFrame, library: Library) -> None:
+    """Add detail to the method of unresolved securities that would otherwise read the same.
+
+    They are picked from a list by name and method, so two equal entries could be confused.
+    """
+    unresolved = lines[(lines["bucket"] == Bucket.SECURITY)
+                       & ~lines["key"].str.startswith(("ISIN:", "SAMPLE:"))]
+    entries = unresolved.drop_duplicates("key")
+    same = entries.duplicated(["security_name", "method"], keep=False)
+    for _, row in entries[same].iterrows():
+        detail = [row["isin"], row["ticker"], row["exchange"],
+                  "held directly" if row["is_direct"] else library.funds[row["instrument"]].name,
+                  row["instrument"]]
+        lines.loc[lines["key"] == row["key"], "method"] = ", ".join(
+            [row["method"], *dict.fromkeys(d for d in detail if d)])
 
 
 def _ticker_conflicts(
